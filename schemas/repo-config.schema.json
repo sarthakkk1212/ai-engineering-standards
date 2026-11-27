@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Market-Ink/ai-engineering-standards/schemas/repo-config.schema.json",
+  "title": "MarketInk AI platform — repository config (.ai/config.yaml)",
+  "description": "Editor help and documentation. tools/mi-config/validate.mjs enforces the same rules plus file-system checks.",
+  "type": "object",
+  "required": ["platform", "standards", "quality_gate"],
+  "additionalProperties": false,
+  "properties": {
+    "platform": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "const": "marketink-ai-engineering" },
+        "version": {
+          "type": "string",
+          "description": "Exact released platform version. No ranges: upgrades are reviewed PRs.",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$"
+        }
+      }
+    },
+    "standards": {
+      "type": "object",
+      "required": ["profiles"],
+      "additionalProperties": false,
+      "properties": {
+        "profiles": {
+          "type": "array",
+          "description": "Stack profiles; each must exist as standards/stacks/<id>.md at the pinned version.",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "decisions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "organization_scope": { "type": "boolean", "default": true },
+        "repository_scope": { "type": "boolean", "default": true },
+        "paths": {
+          "type": "array",
+          "description": "Repo-relative folders holding this repo's ADRs.",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "knowledge_graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "index_path": {
+          "type": "string",
+          "default": ".ai/graph-cache",
+          "description": "Derived data; must be gitignored."
+        }
+      }
+    },
+    "quality_gate": {
+      "type": "object",
+      "required": ["provider", "required"],
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "const": "marketink-quality-gate" },
+        "required": { "type": "boolean" },
+        "config": { "type": "string", "default": ".quality-gate.json" }
+      }
+    }
+  }
+}

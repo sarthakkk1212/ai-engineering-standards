@@ -1,0 +1,5 @@
+node_modules/
+.ai/graph-cache/
+quality-reports/
+*.log
+.DS_Store

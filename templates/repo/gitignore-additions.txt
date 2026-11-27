@@ -1,0 +1,3 @@
+# Append to the application repo's .gitignore
+.ai/graph-cache/
+quality-reports/

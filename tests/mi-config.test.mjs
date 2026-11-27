@@ -1,0 +1,127 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { validateRepo, InputError } from "../tools/mi-config/validate.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CLI = path.join(ROOT, "tools", "mi-config", "validate.mjs");
+
+const VALID_CONFIG = `platform:
+  name: marketink-ai-engineering
+  version: "0.1.0"
+standards:
+  profiles: [nextjs, typescript, supabase]
+decisions:
+  paths: [docs/02-architecture/decisions]
+knowledge_graph:
+  enabled: true
+  index_path: .ai/graph-cache
+quality_gate:
+  provider: marketink-quality-gate
+  required: true
+`;
+const QG_JSON = JSON.stringify({
+  extends: "marketink",
+  review: { context_files: ["CLAUDE.md", "docs/02-architecture/decisions/*.md"] },
+});
+const WORKFLOW = "jobs:\n  quality-gate:\n    uses: Market-Ink/quality-gate/.github/workflows/quality-gate.yml@v2\n";
+
+/** Build a throwaway repo. `files` maps relative path → content (null = omit). */
+function makeRepo(files = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mi-config-"));
+  const defaults = {
+    ".ai/config.yaml": VALID_CONFIG,
+    ".quality-gate.json": QG_JSON,
+    ".github/workflows/quality-gate.yml": WORKFLOW,
+    ".gitignore": "node_modules/\n.ai/graph-cache/\n",
+    "docs/02-architecture/decisions/ADR-0001.md": "# ADR-0001\n",
+  };
+  for (const [rel, content] of Object.entries({ ...defaults, ...files })) {
+    if (content === null) continue;
+    const p = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, content);
+  }
+  return dir;
+}
+const withConfig = (yaml, extra = {}) => validateRepo(makeRepo({ ".ai/config.yaml": yaml, ...extra }));
+const has = (list, re) => list.some((m) => re.test(m));
+
+test("a fully set-up repo is valid with no warnings", () => {
+  const r = validateRepo(makeRepo());
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.warnings, []);
+  assert.equal(r.version, "0.1.0");
+});
+
+test("missing config is an input error", () => {
+  assert.throws(() => validateRepo(makeRepo({ ".ai/config.yaml": null })), InputError);
+});
+
+test("unparseable YAML is an input error", () => {
+  assert.throws(() => withConfig("platform: [unclosed"), InputError);
+});
+
+test("version ranges are rejected", () => {
+  const r = withConfig(VALID_CONFIG.replace('"0.1.0"', '"^0.1.0"'));
+  assert.ok(has(r.errors, /exact version/));
+});
+
+test("unquoted numeric-looking version is rejected", () => {
+  const r = withConfig(VALID_CONFIG.replace('"0.1.0"', "0.1"));
+  assert.ok(has(r.errors, /quoted string/));
+});
+
+test("unreleased version is rejected", () => {
+  const r = withConfig(VALID_CONFIG.replace('"0.1.0"', '"9.9.9"'));
+  assert.ok(has(r.errors, /not a released version/));
+});
+
+test("unknown profile is rejected", () => {
+  const r = withConfig(VALID_CONFIG.replace("supabase]", "supabase, rails]"));
+  assert.ok(has(r.errors, /unknown profile "rails"/));
+});
+
+test("unknown keys are rejected (typo protection)", () => {
+  const r = withConfig(VALID_CONFIG + "qualty_gate: {}\n");
+  assert.ok(has(r.errors, /unknown key "qualty_gate"/));
+});
+
+test("required Quality Gate without .quality-gate.json is an error", () => {
+  const r = validateRepo(makeRepo({ ".quality-gate.json": null }));
+  assert.ok(has(r.errors, /\.quality-gate\.json not found/));
+});
+
+test("ADR folder not covered by Quality Gate context_files warns (the blmg-crm case)", () => {
+  const r = validateRepo(makeRepo({ ".quality-gate.json": JSON.stringify({ extends: "marketink" }) }));
+  assert.deepEqual(r.errors, []);
+  assert.ok(has(r.warnings, /won't reach the Quality Gate AI review/));
+});
+
+test("enabled graph cache that isn't gitignored warns", () => {
+  const r = validateRepo(makeRepo({ ".gitignore": "node_modules/\n" }));
+  assert.ok(has(r.warnings, /not in \.gitignore/));
+});
+
+test("missing Quality Gate workflow warns", () => {
+  const r = validateRepo(makeRepo({ ".github/workflows/quality-gate.yml": null }));
+  assert.ok(has(r.warnings, /no \.github\/workflows/));
+});
+
+test("CLI exit codes: 0 valid, 1 invalid, 2 bad input", () => {
+  const run = (dir) => spawnSync(process.execPath, [CLI, dir], { encoding: "utf8" }).status;
+  assert.equal(run(makeRepo()), 0);
+  assert.equal(run(makeRepo({ ".ai/config.yaml": VALID_CONFIG.replace('"0.1.0"', '"9.9.9"') })), 1);
+  assert.equal(run(makeRepo({ ".ai/config.yaml": null })), 2);
+});
+
+test("CLI --json output is machine-readable", () => {
+  const out = spawnSync(process.execPath, [CLI, makeRepo(), "--json"], { encoding: "utf8" }).stdout;
+  const parsed = JSON.parse(out);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.version, "0.1.0");
+});

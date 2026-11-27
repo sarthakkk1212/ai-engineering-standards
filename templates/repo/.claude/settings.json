@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "extraKnownMarketplaces": {
+    "marketink-platform": {
+      "source": {
+        "source": "github",
+        "repo": "Market-Ink/ai-engineering-standards",
+        "ref": "v0.1.0"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "marketink@marketink-platform": true
+  }
+}

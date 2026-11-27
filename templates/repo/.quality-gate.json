@@ -1,0 +1,14 @@
+{
+  "_comment": "Quality Gate project config. Unset keys come from the org baseline (quality-gate/baselines/marketink.json). Rollout: fail_on 'none' for two weeks, then 'deterministic', then 'blocking'. Put checks your own CI already runs (e.g. eslint, tsc) in disabled_checks. Point the decision glob in review.context_files at this repo's ADR folder (same as .ai/config.yaml decisions.paths).",
+  "extends": "marketink",
+  "disabled_checks": [],
+  "gate": {
+    "fail_on": "none",
+    "ai_blocking_rules": []
+  },
+  "review": {
+    "context_files": ["CLAUDE.md", "docs/decisions/*.md"],
+    "rules": { "enable": [], "disable": [], "custom": [] },
+    "min_severity": "medium"
+  }
+}

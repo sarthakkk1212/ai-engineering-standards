@@ -1,0 +1,18 @@
+{
+  "name": "@marketink/ai-engineering-standards",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MarketInk AI engineering platform: shared standards, Claude Code plugin, decision and graph tooling.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": {
+    "mi-config": "tools/mi-config/validate.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/",
+    "validate:templates": "node tools/mi-config/validate.mjs templates/repo"
+  },
+  "dependencies": {
+    "yaml": "2.6.1"
+  }
+}

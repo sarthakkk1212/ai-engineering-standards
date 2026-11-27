@@ -1,0 +1,15 @@
+{
+  "name": "marketink-platform",
+  "owner": { "name": "MarketInk" },
+  "metadata": {
+    "description": "Private MarketInk marketplace for the AI engineering platform plugin."
+  },
+  "plugins": [
+    {
+      "name": "marketink",
+      "source": "./plugin",
+      "version": "0.1.0",
+      "description": "MarketInk engineering standards for Claude Code: shared skills, review agents and local guardrail hooks."
+    }
+  ]
+}

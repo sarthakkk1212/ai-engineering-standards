@@ -1,0 +1,29 @@
+# MarketInk Quality Gate — calls the org's reusable workflow.
+# Settings (rules, what blocks a merge) live in .quality-gate.json.
+# NOTE: until the Quality Gate repo is transferred to the Market-Ink org (QG-1),
+# use sarthakkk1212/quality-gate in both `uses:` and `tool-repo`.
+name: Quality Gate
+
+on:
+  push:            # every commit: free deterministic checks on what the push changed
+  pull_request:    # every PR update: deterministic checks + function-level AI review
+
+concurrency:
+  group: quality-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Keep this job id stable: branch protection's required check refers to it.
+  quality-gate:
+    uses: Market-Ink/quality-gate/.github/workflows/quality-gate.yml@v2
+    permissions:
+      contents: read
+      pull-requests: write     # PR summary comment
+      security-events: write   # SARIF upload
+    with:
+      tool-repo: Market-Ink/quality-gate
+      tool-ref: v2             # keep equal to the @v2 above
+      ai: pull_request         # never | pull_request | always
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}       # org secret; without it the AI review is skipped
+      QUALITY_GATE_TOKEN: ${{ secrets.QUALITY_GATE_TOKEN }}     # only if the tool repo is private

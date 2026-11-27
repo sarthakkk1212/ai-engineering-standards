@@ -1,0 +1,7 @@
+{
+  "name": "marketink",
+  "version": "0.1.0",
+  "description": "MarketInk engineering standards for Claude Code: shared skills, review agents and local guardrail hooks.",
+  "author": { "name": "MarketInk" },
+  "license": "UNLICENSED"
+}

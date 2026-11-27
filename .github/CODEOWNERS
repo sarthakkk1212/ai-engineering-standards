@@ -1,0 +1,10 @@
+# MarketInk AI Engineering Standards — code owners.
+# TODO (open decision #2 in the build plan): replace the placeholder team with
+# real owners. Keep at least two people so reviews never block on one person.
+# Create the team in the Market-Ink GitHub org first; GitHub ignores owners it can't resolve.
+
+*                 @Market-Ink/ai-platform-owners
+
+# Rules and decisions change how every repo is reviewed: also need a tech lead.
+/standards/       @Market-Ink/ai-platform-owners @Market-Ink/tech-leads
+/decisions/       @Market-Ink/ai-platform-owners @Market-Ink/tech-leads

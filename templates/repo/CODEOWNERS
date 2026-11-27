@@ -1,0 +1,9 @@
+# Copy to .github/CODEOWNERS and replace the placeholder teams.
+*                         @Market-Ink/<repo-maintainers>
+
+# Higher-risk areas need a specific reviewer.
+/supabase/migrations/     @Market-Ink/<db-owners>
+/docs/decisions/          @Market-Ink/tech-leads
+/.ai/                     @Market-Ink/<repo-maintainers>
+/.quality-gate.json       @Market-Ink/<repo-maintainers>
+/.github/workflows/       @Market-Ink/<repo-maintainers>

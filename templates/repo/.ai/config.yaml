@@ -1,0 +1,28 @@
+# MarketInk AI engineering platform — repository configuration.
+# Validate with: node <ai-engineering-standards>/tools/mi-config/validate.mjs <this repo>
+# Schema: ai-engineering-standards/schemas/repo-config.schema.json
+
+platform:
+  name: marketink-ai-engineering
+  version: "0.1.0"            # exact version; upgrade through a reviewed PR
+
+standards:
+  profiles:                   # files in standards/stacks/ (nextjs, typescript, supabase, nodejs, python)
+    - nextjs
+    - typescript
+    - supabase
+
+decisions:
+  organization_scope: true
+  repository_scope: true
+  paths:                      # where THIS repo keeps its ADRs
+    - docs/decisions
+
+knowledge_graph:
+  enabled: false              # turned on in Phase 4
+  index_path: .ai/graph-cache # derived data — keep it in .gitignore
+
+quality_gate:
+  provider: marketink-quality-gate
+  required: true
+  config: .quality-gate.json
