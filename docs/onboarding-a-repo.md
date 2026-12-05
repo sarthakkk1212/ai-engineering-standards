@@ -12,15 +12,18 @@ Until `mi-onboard` exists (Phase 6), do this by hand. It takes about 30 minutes.
    - `CODEOWNERS` → `.github/CODEOWNERS`, with real teams.
    - Append `gitignore-additions.txt` to `.gitignore`.
 2. **Shrink `CLAUDE.md`** to repo-specific facts, using the template as the shape.
-   Generic rules move to `standards/` here (Phase 1).
-3. **Validate:**
+   Generic rules move to `standards/` here (Phase 1). **Do this only after every developer has
+   the plugin installed.** Until then, the long `CLAUDE.md` is their only copy of the rules.
+3. **Install the plugin** (each developer, once): `claude plugin install marketink@marketink-platform --scope project`.
+   Before publishing, use `claude --plugin-dir <path-to>/ai-engineering-standards`. See [`plugin.md`](plugin.md).
+4. **Validate:**
    ```bash
    node <path-to>/ai-engineering-standards/tools/mi-config/validate.mjs <repo>
    ```
    It must report `VALID`. Read every warning.
-4. **Open a PR.** The Quality Gate comment should appear. Start with
+5. **Open a PR.** The Quality Gate comment should appear. Start with
    `gate.fail_on: "none"`.
-5. **GitHub settings** (an org admin does this): protect `main` and `dev`, mark
+6. **GitHub settings** (an org admin does this): protect `main` and `dev`, mark
    the CI jobs and `quality-gate / quality-gate` as required, and require 1 approval.
 
 ## blmg-crm notes (pilot)

@@ -5,6 +5,50 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Added
+- Phase 1 standards (69 rules), each naming its enforcement: global `security`, `testing`,
+  `architecture`, `conventions`; stacks `supabase`, `nextjs`, `typescript` (now `active`).
+  `nodejs` and `python` remain `draft`.
+- Test: rule ids are unique, and every rule in an active standard has an `_Enforced by:_` line.
+- `docs/pilots/blmg-crm-phase-1.md`: enforcement audit, standards coverage, first Quality Gate
+  run, gaps and rollout for the pilot.
+- Phase 2 plugin (~560 always-on tokens per `claude plugin details`):
+  - Skills: `standards` (loads only the needed areas and profiles), `new-feature`,
+    `db-migration`, `pre-pr` (runs the Quality Gate, reports to a temp folder).
+  - Agents: `security-reviewer`, `architecture-reviewer` (read-only, evidence-quoted findings).
+  - Hooks: SessionStart context and version-mismatch warning; deny `.env*` edits; ask before
+    editing committed migrations; deny `supabase db push` / `db reset --linked`; ask before
+    `migration repair`; fix-until-clean Stop check.
+- `.ai/config.yaml` optional `claude.stop_check` (`command`, `max_attempts`, `timeout_sec`),
+  validated by `mi-config` and the schema.
+- Zero-dependency config reader for hooks (`hooks/lib/config.mjs`), tested for identical output
+  with the `yaml` package.
+
+- Phase 3 decisions: `mi-decisions` CLI (`search`, `show`, `list`, `for-path`, `validate`, `new`,
+  `supersede`, `migrate`), zero-dependency. Reads legacy ADR headers as-is, plus frontmatter ADRs.
+  Search measured on blmg-crm: top-1 84%, top-3 100% (37 questions; regression test).
+- Skill `decision-check`. `new-feature` and `architecture-reviewer` now use `mi-decisions`;
+  the session context points to it.
+- ADR template: `deprecated` status and `status_note` field.
+
+- Phase 4 knowledge graph: `mi-graph` CLI (`index`, `status`, `impact`, `callers`, `callees`,
+  `deps`, `tests-for`, `tables`, `routes`). Parse-only TypeScript extraction using the repo's own
+  `typescript`; incremental per-file refresh; JSON index in a self-ignoring cache folder. Handles
+  barrels, aliased re-exports, namespace imports, JSX, `@/` paths, `next/dynamic` and block-scoped
+  `await import()`. Supabase `.from()/.rpc()` with exact verbs; tables from migrations; Next.js routes.
+- `tools/mi-graph/eval-accuracy.mjs`: compares `callers` with the TypeScript language service.
+  blmg-crm: 100% precision/recall on 150 never-used random symbols.
+- Skill `impact`. `new-feature` and both reviewer agents use the graph when it's enabled;
+  the session context mentions it only in repos that turn it on.
+- `mi-config` accepts a cache folder that ignores itself.
+- `docs/daily-workflow.md`: team guide for daily use, which repos fit, and per-repo changes.
+- Dev dependency `typescript@5.9.3` (tests only; the plugin borrows each repo's own copy).
+
+### Changed
+- **The repo root is now the plugin root** (`.claude-plugin/plugin.json`, marketplace source
+  `"./"`), so skills read `standards/` directly. The `plugin/` folder is gone; its README moved to
+  `docs/plugin.md`.
+
 ## [0.1.0] — 2026-11-26
 
 ### Added

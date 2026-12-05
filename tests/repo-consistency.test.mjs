@@ -16,7 +16,7 @@ test("VERSION, package.json, plugin.json, marketplace entry and newest CHANGELOG
   const version = read("VERSION").trim();
   assert.match(version, /^\d+\.\d+\.\d+$/);
   assert.equal(readJson("package.json").version, version, "package.json");
-  assert.equal(readJson("plugin/.claude-plugin/plugin.json").version, version, "plugin.json");
+  assert.equal(readJson(".claude-plugin/plugin.json").version, version, "plugin.json");
   const entry = readJson(".claude-plugin/marketplace.json").plugins.find((p) => p.name === "marketink");
   assert.ok(entry, "marketplace lists the marketink plugin");
   assert.equal(entry.version, version, "marketplace.json");
@@ -44,7 +44,7 @@ test("all JSON files parse", () => {
     "templates/repo/.quality-gate.json",
     "templates/repo/.claude/settings.json",
     ".claude-plugin/marketplace.json",
-    "plugin/.claude-plugin/plugin.json",
+    ".claude-plugin/plugin.json",
   ];
   for (const f of files) assert.doesNotThrow(() => readJson(f), f);
 });
@@ -55,8 +55,31 @@ test("schema's profile and version rules match the validator's", () => {
   assert.equal(schema.properties.quality_gate.properties.provider.const, "marketink-quality-gate");
   assert.deepEqual(
     Object.keys(schema.properties).sort(),
-    ["decisions", "knowledge_graph", "platform", "quality_gate", "standards"],
+    ["claude", "decisions", "knowledge_graph", "platform", "quality_gate", "standards"],
   );
+});
+
+test("standards: rule ids are unique, and every rule in an active file names its enforcement", () => {
+  const files = ["global", "stacks"].flatMap((d) =>
+    fs.readdirSync(path.join(ROOT, "standards", d)).filter((f) => f.endsWith(".md")).map((f) => `standards/${d}/${f}`),
+  );
+  const seen = new Map();
+  for (const rel of files) {
+    const text = read(rel);
+    const meta = parseYaml(text.match(/^---\r?\n([\s\S]*?)\r?\n---/)[1]);
+    // Split into rule blocks: each starts with "- **ID**".
+    // Ids look like SEC-G01 (global) or SUPA-01 (stack).
+    const blocks = text.split(/\r?\n(?=- \*\*[A-Z]+-[A-Z]?\d+\*\*)/).slice(1);
+    for (const block of blocks) {
+      const id = block.match(/^- \*\*([A-Z]+-[A-Z]?\d+)\*\*/)[1];
+      assert.ok(!seen.has(id), `${id} in ${rel} duplicates ${seen.get(id)}`);
+      seen.set(id, rel);
+      if (meta.status === "active") {
+        assert.match(block, /_Enforced by:_ \S/, `${id} in ${rel} has no "_Enforced by:_" line`);
+      }
+    }
+  }
+  assert.ok(seen.size >= 60, `expected 60+ rules, found ${seen.size}`);
 });
 
 test("each stack standard declares the profile matching its file name", () => {

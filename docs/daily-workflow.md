@@ -1,0 +1,97 @@
+# Daily workflow: using the platform in everyday development
+
+For every developer at MarketInk. Read this once; after that you mostly talk to Claude normally
+and the `marketink` plugin pulls in the right knowledge.
+
+## 1. What the platform is
+
+Claude Code is our only AI coding tool. This repo gives it three kinds of shared knowledge, and
+CI enforces the rules regardless of what Claude does:
+
+| Layer | Built from | Gives Claude |
+|---|---|---|
+| Engineering standards | `standards/` (69 rules), loaded by the `standards` skill | "How do we do X here?" without reading long docs |
+| Decision registry | `mi-decisions`, `decision-check` skill | "Did we already decide this, and why?" |
+| Knowledge graph | `mi-graph`, `impact` skill | "What breaks if I change this?" |
+| Claude Code integration | The `marketink` plugin: skills, reviewer agents, hooks | All of the above, used only when the task needs it |
+| Quality and governance | Quality Gate + CI + branch protection | The real enforcement boundary |
+
+The knowledge graph is one input among three, not the whole platform. Claude uses it when a change
+touches shared code, not for every task.
+
+## 2. Setup
+
+| Step | How |
+|---|---|
+| Use the plugin (today, before the GitHub step) | `claude --plugin-dir E:/MarketInk/ai-engineering-standards` from the app repo |
+| Use the plugin (after publishing) | The repo's `.claude/settings.json` enables it; run `claude plugin install marketink@marketink-platform --scope project` once |
+| Graph prerequisite | The app repo's dependencies are installed (`mi-graph` borrows its `typescript`) |
+| `pre-pr` prerequisite | Set `MARKETINK_QUALITY_GATE` to your local Quality Gate folder |
+
+## 3. Day to day
+
+| When you… | Say something like | What runs |
+|---|---|---|
+| Start a feature | "New feature: add lead scoring to contacts" | `new-feature`: plan (checks decisions and impact) → implement → checks → review |
+| Are about to change shared code | "What's affected if I change `seal()`?" | `impact`: callers, routes, tables by operation, tests, governing ADRs |
+| Are unsure about a rule | "Is there a decision about RLS by location?" | `decision-check`: finds and quotes the ADR |
+| Touch the database | "Add a column for lead score" | `db-migration`: safe migration workflow |
+| Want a second opinion | "Run the security reviewer on my changes" | `security-reviewer` / `architecture-reviewer` (read-only, evidence-quoted) |
+| Are about to open a PR | "Run pre-PR checks" | `pre-pr`: the Quality Gate, the same checks CI runs |
+| Make a new decision | "Record a decision: we use X for Y" | `mi-decisions new`, searchable from then on |
+
+These run on their own, without asking:
+- Claude cannot edit `.env` files (templates such as `.env.example` are fine).
+- Claude cannot run `supabase db push` or `db reset --linked` against the remote database.
+- Claude asks before editing a committed migration or running `migration repair`.
+- When the repo sets `claude.stop_check`, Claude keeps fixing until that check passes.
+
+You can also run the tools directly from the app repo:
+
+```bash
+P=E:/MarketInk/ai-engineering-standards
+node $P/tools/mi-graph/cli.mjs impact lib/security/secret-box.ts
+node $P/tools/mi-decisions/cli.mjs search "activities immutable"
+node $P/tools/mi-config/validate.mjs .
+```
+
+## 4. Habits that get the most out of it
+
+1. **Write a decision whenever you decide something.** Claude only knows decisions that are written down.
+2. **Let Claude plan first on non-trivial work.** The plan step is where decisions and impact are pulled in.
+3. **Run `pre-pr` before every PR**, so CI has nothing new to tell you.
+4. **Keep `CLAUDE.md` short and repo-specific.** Org rules load from `standards/` only when needed, which saves tokens.
+5. **Treat "no callers" as "no static callers".** The graph can't see dynamic dispatch, table names built
+   from strings, or other apps sharing the database.
+
+## 5. Which repos can use it
+
+| Repo type | Standards | Decisions | Graph | Quality Gate |
+|---|---|---|---|---|
+| Next.js / TypeScript / Supabase (e.g. blmg-crm) | ✅ | ✅ | ✅ | ✅ |
+| Node.js | ⚠️ `nodejs` profile is draft | ✅ | ✅ | ✅ |
+| Python | ⚠️ `python` profile is draft | ✅ | ❌ not yet | Partly |
+| Repo with no ADRs yet | ✅ | Starts empty and grows | ✅ | ✅ |
+
+Old repos keep their existing ADR format. `mi-decisions` reads legacy headers as they are.
+
+## 6. What each repo changes
+
+About five small config files, and **no platform code**:
+
+| File | Set per repo |
+|---|---|
+| `.ai/config.yaml` | Platform version, stack profiles, ADR folder, graph on/off, optional `claude.stop_check` |
+| `.quality-gate.json` | Checks CI already runs (turn them off), AI-review context files, repo-specific rules, `fail_on` level |
+| `.github/workflows/quality-gate.yml` | Usually unchanged (~20 lines) |
+| `.claude/settings.json` | Usually unchanged; pins the plugin version |
+| `CLAUDE.md` | Facts only this repo has: commands, folder map, special rules |
+| `.gitignore` | Add `.ai/graph-cache/` and `quality-reports/` |
+
+Today: copy `templates/repo/`, follow [`onboarding-a-repo.md`](onboarding-a-repo.md), then run
+`mi-config`. Phase 6 (`mi-onboard`) will detect the stack and fill these in automatically.
+
+## More detail
+
+[`plugin.md`](plugin.md) · [`decisions.md`](decisions.md) · [`graph.md`](graph.md) ·
+[`distribution-and-versioning.md`](distribution-and-versioning.md)

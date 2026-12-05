@@ -3,7 +3,8 @@ id: ADR-XXXX
 title: <Short title>
 category: architecture        # architecture | technology | security | product_requirement | engineering_convention
 scope: repository             # repository | organization
-status: proposed              # proposed | accepted | superseded | rejected
+status: proposed              # proposed | accepted | superseded | deprecated | rejected
+status_note: null             # optional, e.g. "superseded in part by ADR-0028 (queueing)"
 date: YYYY-MM-DD
 deciders: [<names or roles>]
 supersedes: null              # ADR id this one replaces

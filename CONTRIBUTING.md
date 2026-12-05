@@ -5,7 +5,7 @@
 | Area | Owners | Why |
 |---|---|---|
 | `standards/`, `decisions/` | Platform owners **and** a tech lead | Changes here change how every repo is reviewed |
-| `plugin/`, `tools/`, `schemas/` | Platform owners | Code that runs on every developer machine |
+| `skills/`, `agents/`, `hooks/`, `tools/`, `schemas/` | Platform owners | Code that runs on every developer machine |
 | `templates/`, `docs/` | Platform owners | Onboarding surface |
 
 Owners are listed in [`.github/CODEOWNERS`](.github/CODEOWNERS). The platform
@@ -41,7 +41,7 @@ by CODEOWNERS.
 ## Versioning (SemVer)
 
 The whole repo has **one version**, in [`VERSION`](VERSION). The plugin
-(`plugin/.claude-plugin/plugin.json`) and the marketplace entry
+(`.claude-plugin/plugin.json`) and the marketplace entry
 (`.claude-plugin/marketplace.json`) always carry the same number; the tests
 fail if they drift.
 
@@ -57,7 +57,7 @@ these are called out under **Breaking** in the changelog.
 ## Releasing
 
 1. Move `## [Unreleased]` entries to `## [x.y.z] — YYYY-MM-DD` in `CHANGELOG.md`.
-2. Set the same `x.y.z` in `VERSION`, `plugin/.claude-plugin/plugin.json` and
+2. Set the same `x.y.z` in `VERSION`, `.claude-plugin/plugin.json` and
    `.claude-plugin/marketplace.json`.
 3. `npm test` (checks the three agree with the newest changelog release).
 4. Merge, then tag the merge commit `vX.Y.Z` and push the tag.

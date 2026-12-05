@@ -32,3 +32,9 @@ the revert is the whole rollback.
   exact tag for every developer, and how a private repo is authenticated (each
   developer needs read access to `Market-Ink/ai-engineering-standards`).
 - `claude plugin validate .` passes in CI (needs the Claude Code CLI on the runner).
+
+Confirmed in Phase 2 (Claude Code docs, 2026-11-27): GitHub marketplace sources accept `ref`
+(a tag) for pinning; `enabledPlugins` enables but doesn't install, so each developer runs
+`claude plugin install marketink@marketink-platform --scope project` once; one repo can be both
+the marketplace and the plugin (`"source": "./"`). Still to try on GitHub: the private-repo
+install flow end to end.

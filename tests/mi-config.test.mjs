@@ -112,6 +112,15 @@ test("missing Quality Gate workflow warns", () => {
   assert.ok(has(r.warnings, /no \.github\/workflows/));
 });
 
+test("claude.stop_check is validated", () => {
+  const ok = withConfig(VALID_CONFIG + "claude:\n  stop_check:\n    command: pnpm run lint\n    max_attempts: 2\n");
+  assert.deepEqual(ok.errors, []);
+  const bad = withConfig(VALID_CONFIG + "claude:\n  stop_check:\n    command: \"\"\n    max_attempts: 9\n    retries: 1\n");
+  assert.ok(has(bad.errors, /command must be a non-empty string/));
+  assert.ok(has(bad.errors, /max_attempts must be a whole number/));
+  assert.ok(has(bad.errors, /unknown key "retries"/));
+});
+
 test("CLI exit codes: 0 valid, 1 invalid, 2 bad input", () => {
   const run = (dir) => spawnSync(process.execPath, [CLI, dir], { encoding: "utf8" }).status;
   assert.equal(run(makeRepo()), 0);

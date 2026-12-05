@@ -58,6 +58,24 @@
         }
       }
     },
+    "claude": {
+      "type": "object",
+      "description": "Claude Code plugin behaviour for this repo.",
+      "additionalProperties": false,
+      "properties": {
+        "stop_check": {
+          "type": "object",
+          "description": "Fast check run when Claude finishes a turn that changed files. On failure, the output goes back to Claude to fix (fix-until-clean), up to max_attempts times.",
+          "required": ["command"],
+          "additionalProperties": false,
+          "properties": {
+            "command": { "type": "string", "minLength": 1, "description": "Shell command run from the repo root, e.g. \"pnpm run lint\". Keep it under a minute." },
+            "max_attempts": { "type": "integer", "minimum": 1, "maximum": 5, "default": 2 },
+            "timeout_sec": { "type": "integer", "minimum": 10, "maximum": 900, "default": 300 }
+          }
+        }
+      }
+    },
     "quality_gate": {
       "type": "object",
       "required": ["provider", "required"],

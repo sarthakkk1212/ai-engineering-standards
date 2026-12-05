@@ -22,6 +22,14 @@ knowledge_graph:
   enabled: false              # turned on in Phase 4
   index_path: .ai/graph-cache # derived data — keep it in .gitignore
 
+# Optional: a fast check the marketink plugin runs when Claude finishes a turn
+# that changed files. Failures go back to Claude to fix (fix-until-clean).
+# claude:
+#   stop_check:
+#     command: pnpm run lint     # keep it under a minute
+#     max_attempts: 2
+#     timeout_sec: 300
+
 quality_gate:
   provider: marketink-quality-gate
   required: true

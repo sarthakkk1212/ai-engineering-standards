@@ -19,12 +19,14 @@ Current version: see [`VERSION`](VERSION) · Changes: [`CHANGELOG.md`](CHANGELOG
 ```text
 ai-engineering-standards/
 ├── standards/          Org rules: global/ (all repos) and stacks/ (per tech profile)
-├── plugin/             The `marketink` Claude Code plugin (skills/agents/hooks — Phase 2)
-├── .claude-plugin/     Private plugin marketplace manifest (how repos install the plugin)
+├── .claude-plugin/     plugin.json (this repo IS the `marketink` plugin) + marketplace.json
+├── skills/             Plugin skills: standards, new-feature, db-migration, pre-pr
+├── agents/             Plugin agents: security-reviewer, architecture-reviewer
+├── hooks/              Plugin hooks: session context, .env/migration/Supabase guards, fix-until-clean
 ├── decisions/          Org-wide decision records (ADRs) + the ADR template
 ├── schemas/            JSON Schema for a repo's .ai/config.yaml
 ├── templates/repo/     Files an application repo adds to join the platform
-├── tools/              CLIs: mi-config (now), mi-decisions (Phase 3), mi-graph (Phase 4)
+├── tools/              CLIs: mi-config, mi-decisions, mi-graph
 ├── tests/              Tests for the tools and for this repo's own consistency
 └── docs/               Distribution/versioning and setup guides
 ```
@@ -55,6 +57,17 @@ node tools/mi-config/validate.mjs ../CRM/blmg-crm --json
 
 Exit codes: `0` valid (warnings allowed) · `1` errors · `2` bad input (no config, unreadable YAML).
 
+## Use the plugin
+
+```bash
+claude --plugin-dir E:/MarketInk/ai-engineering-standards   # local development
+/plugin install marketink --marketplace Market-Ink/ai-engineering-standards   # after publishing
+```
+
+See [`docs/plugin.md`](docs/plugin.md). **New here? Start with
+[`docs/daily-workflow.md`](docs/daily-workflow.md)**: what to say to Claude, what runs
+automatically, and what each repo changes.
+
 ## Develop
 
 ```bash
@@ -67,11 +80,11 @@ claude plugin validate .                      # marketplace + plugin manifests
 
 | Phase | Status |
 |---|---|
-| 0 — Foundation (this structure, versioning, templates, config validator) | **In progress** |
-| 1 — Standards & governance (extract standards, wire Quality Gate into `blmg-crm`) | Not started |
-| 2 — Claude Code plugin (skills, agents, hooks) | Not started |
-| 3 — Decision management (`mi-decisions`) | Not started |
-| 4 — Knowledge graph (`mi-graph`) | Not started |
+| 0 — Foundation (this structure, versioning, templates, config validator) | Done locally; GitHub steps pending |
+| 1 — Standards & governance (extract standards, wire Quality Gate into `blmg-crm`) | **In progress**: standards and pilot config done; GitHub governance pending ([audit](docs/pilots/blmg-crm-phase-1.md)) |
+| 2 — Claude Code plugin (skills, agents, hooks) | **Done locally**: use with `claude --plugin-dir`; marketplace install after the GitHub step ([docs](docs/plugin.md)) |
+| 3 — Decision management (`mi-decisions`) | **Done locally**: search, validate, new, supersede, migrate; `decision-check` skill ([docs](docs/decisions.md)) |
+| 4 — Knowledge graph (`mi-graph`) | **Done locally**: index, impact, callers, tables, routes; `impact` skill; 100% precision/recall vs TypeScript on 150 random symbols ([docs](docs/graph.md)) |
 | 5 — Evaluation | Not started |
 | 6 — Org rollout (`mi-onboard`) | Not started |
 

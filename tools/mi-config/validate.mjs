@@ -103,7 +103,7 @@ export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT } = {}) {
     return v;
   };
 
-  checkKeys(config, ["platform", "standards", "decisions", "knowledge_graph", "quality_gate"], "config");
+  checkKeys(config, ["platform", "standards", "decisions", "knowledge_graph", "claude", "quality_gate"], "config");
 
   // platform ---------------------------------------------------------------
   const platform = section("platform", true);
@@ -171,6 +171,31 @@ export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT } = {}) {
     }
   }
 
+  // claude -----------------------------------------------------------------
+  const claude = section("claude", false);
+  if (claude) {
+    checkKeys(claude, ["stop_check"], "claude");
+    const sc = claude.stop_check;
+    if (sc !== undefined) {
+      if (!isObj(sc)) {
+        errors.push("claude.stop_check must be a mapping");
+      } else {
+        checkKeys(sc, ["command", "max_attempts", "timeout_sec"], "claude.stop_check");
+        if (typeof sc.command !== "string" || sc.command.trim() === "") {
+          errors.push("claude.stop_check.command must be a non-empty string");
+        }
+        const intIn = (k, lo, hi) => {
+          const v = sc[k];
+          if (v !== undefined && !(Number.isInteger(v) && v >= lo && v <= hi)) {
+            errors.push(`claude.stop_check.${k} must be a whole number from ${lo} to ${hi}`);
+          }
+        };
+        intIn("max_attempts", 1, 5);
+        intIn("timeout_sec", 10, 900);
+      }
+    }
+  }
+
   // quality_gate -----------------------------------------------------------
   const qg = section("quality_gate", true);
   if (qg) {
@@ -216,6 +241,9 @@ export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT } = {}) {
 }
 
 function isGitignored(repo, relPath) {
+  // mi-graph writes a self-ignoring .gitignore ("*") inside its cache folder.
+  const own = path.join(repo, relPath, ".gitignore");
+  if (fs.existsSync(own) && /^\*\s*$/m.test(fs.readFileSync(own, "utf8"))) return true;
   const gi = path.join(repo, ".gitignore");
   if (!fs.existsSync(gi)) return false;
   const target = trimSlashes(relPath);

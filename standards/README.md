@@ -16,11 +16,13 @@ owners: [ai-platform-owners]
 # Supabase
 
 ## Rules
-- **SUPA-01** Always enable RLS on every table in `public`.  
-  _Enforced by:_ Quality Gate `supabase` check
-- **SUPA-02** Never use the `service_role` key in client code or `NEXT_PUBLIC_*` env vars.  
-  _Enforced by:_ Quality Gate `supabase` check · blmg-crm `check:service-role`
+- **SUPA-06** RLS is enabled on every table in an exposed schema, with at least one policy.  
+  _Enforced by:_ `QG:supabase` · blmg-crm `CI:test:db`
 ```
+
+Rule ids: `<AREA>-G<NN>` for global rules (e.g. `SEC-G01`) and `<AREA>-<NN>` for stack rules
+(e.g. `SUPA-06`). Enforcement key: `QG:<rule or check>` = Quality Gate, `CI:<script>` = a repo's
+own CI, `review-only` = human review. The tests fail if an active rule has no `_Enforced by:_` line.
 
 - Rule ids are stable (`<AREA>-NN`); never reuse an id after deleting a rule.
 - Every rule names its enforcement: a Quality Gate check or rule id, a CI script, a hook, or `review-only`.

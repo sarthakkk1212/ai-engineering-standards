@@ -4,9 +4,13 @@
   "private": true,
   "description": "MarketInk AI engineering platform: shared standards, Claude Code plugin, decision and graph tooling.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "bin": {
-    "mi-config": "tools/mi-config/validate.mjs"
+    "mi-config": "tools/mi-config/validate.mjs",
+    "mi-decisions": "tools/mi-decisions/cli.mjs",
+    "mi-graph": "tools/mi-graph/cli.mjs"
   },
   "scripts": {
     "test": "node --test tests/",
@@ -14,5 +18,8 @@
   },
   "dependencies": {
     "yaml": "2.6.1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
   }
 }
