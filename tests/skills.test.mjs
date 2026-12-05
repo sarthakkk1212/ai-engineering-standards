@@ -67,6 +67,37 @@ test("every script path a skill or agent mentions exists", () => {
   }
 });
 
+test("pre-pr finds the Quality Gate: env var first, then next to the platform clone, then next to the app", async () => {
+  const { locateQualityGate } = await import("../skills/pre-pr/scripts/run-quality-gate.mjs");
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "mi-qg-"));
+  const mk = (...p) => { const d = path.join(base, ...p); fs.mkdirSync(d, { recursive: true }); return d; };
+  const platform = mk("tools", "ai-engineering-standards");
+  const app = mk("work", "my-app");
+  assert.equal(locateQualityGate(app, {}, platform), null);
+
+  const besideApp = mk("work", "quality-gate");
+  fs.writeFileSync(path.join(besideApp, "scan.js"), "");
+  assert.equal(locateQualityGate(app, {}, platform), besideApp);
+
+  const besidePlatform = mk("tools", "quality-gate");
+  fs.writeFileSync(path.join(besidePlatform, "scan.js"), "");
+  assert.equal(locateQualityGate(app, {}, platform), besidePlatform, "the README layout wins over app siblings");
+
+  const custom = mk("elsewhere", "qg");
+  fs.writeFileSync(path.join(custom, "scan.js"), "");
+  assert.equal(locateQualityGate(app, { MARKETINK_QUALITY_GATE: custom }, platform), custom);
+});
+
+test("runtime code needs no npm install (only node: built-ins and relative imports)", () => {
+  const runtime = ["hooks", "skills", "tools"].flatMap((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true }).map((f) => path.join(ROOT, d, f)))
+    .filter((f) => /\.(mjs|js)$/.test(f) && !f.includes("eval-accuracy"));
+  for (const f of runtime) {
+    for (const m of fs.readFileSync(f, "utf8").matchAll(/^import .* from "([^"]+)"/gm)) {
+      assert.ok(m[1].startsWith("node:") || m[1].startsWith("."), `${path.relative(ROOT, f)} imports "${m[1]}"`);
+    }
+  }
+});
+
 test("hooks.json references existing scripts", () => {
   const hooks = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")).hooks;
   for (const groups of Object.values(hooks)) {

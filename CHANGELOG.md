@@ -43,6 +43,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - `mi-graph impact` also lists decisions on the code a change reaches (routes and calling files),
   e.g. an `app/api/**` rule when a `lib/` file changes. JSON field `reachedDecisions`.
 - `mi-config` accepts a cache folder that ignores itself.
+- **Local setup without GitHub:** README rewritten as a step-by-step guide. Clone this repo
+  and `quality-gate` side by side, then `claude plugin marketplace add <clone>` and
+  `claude plugin install marketink@marketink-platform`. The plugin is read live from the clone,
+  so `git pull` updates it. Sandbox walkthrough in `docs/daily-workflow.md`.
+- `pre-pr` finds a `quality-gate` clone next to this repo without `MARKETINK_QUALITY_GATE`.
+- `mi-config` uses the zero-dependency config reader, so no `npm install` is needed to use any
+  tool; `yaml` is now a dev dependency. A test fails if runtime code imports an npm package.
+- Config reader accepts an empty `{}` section.
 - `docs/daily-workflow.md`: team guide for daily use, which repos fit, and per-repo changes.
 - Dev dependency `typescript@5.9.3` (tests only; the plugin borrows each repo's own copy).
 

@@ -16,10 +16,8 @@
     "test": "node --test tests/",
     "validate:templates": "node tools/mi-config/validate.mjs templates/repo"
   },
-  "dependencies": {
-    "yaml": "2.6.1"
-  },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "yaml": "2.6.1"
   }
 }

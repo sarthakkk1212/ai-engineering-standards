@@ -14,7 +14,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parse as parseYaml } from "yaml";
+// Same zero-dependency reader the hooks use (tested for parity with the `yaml` package),
+// so a fresh clone runs mi-config without `npm install`.
+import { parseConfigYaml as parseYaml } from "../../hooks/lib/config.mjs";
 
 const PLATFORM_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CONFIG_REL = path.join(".ai", "config.yaml");

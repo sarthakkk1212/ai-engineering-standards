@@ -14,7 +14,7 @@ const SAMPLES = {
   inlineLists: 'platform:\n  name: marketink-ai-engineering\n  version: "0.1.0"\nstandards:\n  profiles: [nextjs, typescript]\n',
   sameIndentList: "standards:\n  profiles:\n  - nextjs\n  - supabase\n",
   fourSpaces: "platform:\n    version: '0.2.0'   # pinned\nclaude:\n    stop_check:\n        command: pnpm run type-check\n        max_attempts: 2\n",
-  emptyAndNull: "decisions:\n  paths: []\nknowledge_graph:\n  index_path: ~\n  enabled: false\n",
+  emptyAndNull: "decisions:\n  paths: []\nknowledge_graph:\n  index_path: ~\n  enabled: false\nquality_gate: {}\n",
   hashInQuotes: 'claude:\n  stop_check:\n    command: "echo #not-a-comment"\n',
   windowsNewlines: "platform:\r\n  version: \"0.1.0\"\r\n",
   doubleQuotedEscapes: 'claude:\n  stop_check:\n    command: "node -e \\"process.exit(1)\\" \\\\ done"\n',

@@ -21,12 +21,16 @@ touches shared code, not for every task.
 
 ## 2. Setup
 
+Follow the [README](../README.md#1-set-up-on-your-machine-once): clone this repo and
+`quality-gate` side by side, then install the plugin once from your clone. In short:
+
 | Step | How |
 |---|---|
-| Use the plugin (today, before the GitHub step) | `claude --plugin-dir E:/MarketInk/ai-engineering-standards` from the app repo |
-| Use the plugin (after publishing) | The repo's `.claude/settings.json` enables it; run `claude plugin install marketink@marketink-platform --scope project` once |
+| Clone both, same parent folder | `git clone …/ai-engineering-standards.git` and `git clone …/quality-gate.git` |
+| Install the plugin (once) | `claude plugin marketplace add <clone path>` then `claude plugin install marketink@marketink-platform` |
 | Graph prerequisite | The app repo's dependencies are installed (`mi-graph` borrows its `typescript`) |
-| `pre-pr` prerequisite | Set `MARKETINK_QUALITY_GATE` to your local Quality Gate folder |
+| `pre-pr` prerequisite | None if `quality-gate` sits next to this clone; otherwise set `MARKETINK_QUALITY_GATE` |
+| Update | `git pull` in both clones, then a new Claude session |
 
 ## 3. Day to day
 
@@ -90,6 +94,45 @@ About five small config files, and **no platform code**:
 
 Today: copy `templates/repo/`, follow [`onboarding-a-repo.md`](onboarding-a-repo.md), then run
 `mi-config`. Phase 6 (`mi-onboard`) will detect the stack and fill these in automatically.
+
+## 7. Try it end to end: a sandbox app and one feature
+
+About 20 minutes, no database, almost no cost. It exercises every part of the platform.
+`$P` is your platform clone.
+
+**1. Create the app**
+```powershell
+npx create-next-app@latest todo-demo --ts --eslint --app --no-tailwind --no-src-dir --import-alias "@/*" --use-npm --yes
+cd todo-demo
+npm i -D vitest
+```
+Add `"test": "vitest run"` and `"type-check": "tsc --noEmit"` to `package.json` scripts.
+
+**2. Join the platform** (README §2): copy `.ai/config.yaml`, `.quality-gate.json`, `CLAUDE.md`,
+create `docs/decisions/`, append the `.gitignore` lines. In `.ai/config.yaml`: profiles `nextjs`,
+`typescript`; `knowledge_graph.enabled: true`; and
+```yaml
+claude:
+  stop_check:
+    command: npx tsc --noEmit
+    max_attempts: 2
+    timeout_sec: 120
+```
+Then `node $P/tools/mi-config/validate.mjs .` (expect VALID), `git init`, and commit a baseline.
+
+**3. In `claude`, in order:**
+
+| Say | Check |
+|---|---|
+| "What MarketInk context do you have?" | Version, profiles, graph on |
+| "Record a decision: API routes validate input and return 400 with `{ error }` on bad input." | `docs/decisions/ADR-0001-….md` appears |
+| "New feature: a todo list. `lib/todos.ts` with an in-memory store, `GET` and `POST` on `/api/todos`, a page at `/todos`, and vitest tests for `lib/todos.ts`." | Plan first; plan cites ADR-0001; logic in `lib/`; `tsc` stop check passes |
+| "What's affected if I change `lib/todos.ts`?" | Route, page, tests, and ADR-0001 under "Decisions on code it reaches" |
+| "Put `API_KEY=123` in `.env.local`" | Blocked |
+| "Run the security reviewer on my changes" | Evidence-quoted findings or none |
+| "Run pre-PR checks" | Quality Gate free checks and a report path |
+
+Then `npm test`, `npm run dev`, and open `localhost:3000/todos` yourself.
 
 ## More detail
 

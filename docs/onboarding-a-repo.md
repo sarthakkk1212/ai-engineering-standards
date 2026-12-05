@@ -1,5 +1,9 @@
 # Onboarding an application repo
 
+**Local use (current setup):** follow [README §2](../README.md#2-add-a-repo-to-the-platform-once-per-repo).
+It skips CI and GitHub. This page also covers the later steps for when the team turns on CI
+(the workflow, `.claude/settings.json`, CODEOWNERS, branch protection).
+
 Until `mi-onboard` exists (Phase 6), do this by hand. It takes about 30 minutes.
 
 1. **Copy templates** from [`templates/repo/`](../templates/repo/) into the repo:
@@ -14,8 +18,9 @@ Until `mi-onboard` exists (Phase 6), do this by hand. It takes about 30 minutes.
 2. **Shrink `CLAUDE.md`** to repo-specific facts, using the template as the shape.
    Generic rules move to `standards/` here (Phase 1). **Do this only after every developer has
    the plugin installed.** Until then, the long `CLAUDE.md` is their only copy of the rules.
-3. **Install the plugin** (each developer, once): `claude plugin install marketink@marketink-platform --scope project`.
-   Before publishing, use `claude --plugin-dir <path-to>/ai-engineering-standards`. See [`plugin.md`](plugin.md).
+3. **Install the plugin** (each developer, once): from a local clone, see
+   [README §1.3](../README.md#13-install-the-plugin-into-claude-code). After publishing, the repo's
+   `.claude/settings.json` lets `claude plugin install marketink@marketink-platform --scope project` work.
 4. **Validate:**
    ```bash
    node <path-to>/ai-engineering-standards/tools/mi-config/validate.mjs <repo>

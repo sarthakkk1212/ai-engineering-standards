@@ -4,7 +4,7 @@
  * can't import the `yaml` package.
  *
  * It supports the YAML subset our config uses: block mappings (any consistent
- * indentation), block lists of scalars (`- x`), inline lists (`[a, b]`),
+ * indentation), block lists of scalars (`- x`), inline lists (`[a, b]`), empty `{}`,
  * quoted or plain scalars, true/false/null, numbers and `#` comments. Anything
  * else throws ConfigParseError. tests/config-reader.test.mjs checks that it
  * gives the same result as the real `yaml` package on our templates.
@@ -59,6 +59,7 @@ function inlineList(raw, lineNo) {
 function value(raw, lineNo) {
   const s = raw.trim();
   if (s.startsWith("[") && s.endsWith("]")) return inlineList(s, lineNo);
+  if (/^\{\s*\}$/.test(s)) return {};
   return scalar(s, lineNo);
 }
 
