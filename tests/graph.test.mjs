@@ -152,6 +152,24 @@ test("CLI: index, impact (with ADR), callers, tables, routes, status", () => {
   assert.equal(JSON.parse(run("impact", "lib/users.ts", "--json").stdout).decisions[0].id, "ADR-0001");
 });
 
+test("CLI impact: decisions on the routes a change reaches, not on tests or the changed file", () => {
+  const adr = (id, glob) => `---\nid: ${id}\ntitle: Rule ${id}\ncategory: engineering_convention\nscope: repository\nstatus: accepted\ndate: 2026-01-01\napplies_to: ["${glob}"]\n---\n# ${id}: Rule ${id}\n\n## Decision\nx\n`;
+  const dir = fixture({
+    "docs/decisions/ADR-0002-api.md": adr("ADR-0002", "app/api/**"),
+    "docs/decisions/ADR-0003-tests.md": adr("ADR-0003", "**/*.test.ts"),
+  });
+  const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { cwd: dir, encoding: "utf8" });
+  const r = JSON.parse(run("impact", "lib/users.ts", "--json").stdout);
+  assert.deepEqual(r.decisions.map((d) => d.id), ["ADR-0001"]);
+  assert.deepEqual(r.reachedDecisions.map((d) => `${d.id} via ${d.via}`), ["ADR-0002 via app/api/users/route.ts"]);
+  const text = run("impact", "lib/users.ts").stdout;
+  assert.match(text, /Decisions on code it reaches: 1\n\s+ADR-0002 \[accepted\] Rule ADR-0002 {2}\(via app\/api\/users\/route\.ts\)/);
+
+  // ui/Banner.tsx reaches only the /users page: no API rule applies.
+  const ui = JSON.parse(run("impact", "ui/Banner.tsx", "--json").stdout);
+  assert.deepEqual([...ui.decisions, ...ui.reachedDecisions], []);
+});
+
 test("dynamic imports: next/dynamic .then(m => m.X), destructuring, and same name in separate blocks", () => {
   const dir = fixture({
     "ui/Lazy.tsx": [

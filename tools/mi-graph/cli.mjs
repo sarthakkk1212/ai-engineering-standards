@@ -96,12 +96,23 @@ export function main(argv, cwd = process.cwd()) {
       const files = args.map(rel);
       if (!files.length) { console.error("usage: mi-graph impact <file...>"); return 2; }
       const r = impact(g, files);
+      // Decisions on the changed files, then on the code the change reaches: route files and
+      // files that call into it (tests excluded). A rule on app/api/** matters when a lib/
+      // change flows into an API route.
       let adrs = [];
+      let reachedAdrs = [];
       try {
         const { adrs: all, repoRoot } = loadDecisions(repo.root);
         adrs = forPaths(all, r.files, repoRoot).map((h) => ({ id: h.adr.key, title: h.adr.title, status: h.adr.status, why: h.reasons[0] }));
+        const changed = new Set(r.files);
+        const reached = [...new Set([...r.routes.map((x) => x.file), ...r.externalCallers.flatMap((c) => c.files)])]
+          .filter((f) => !changed.has(f) && !g.files.get(f)?.test);
+        const direct = new Set(adrs.map((a) => a.id));
+        reachedAdrs = forPaths(all, reached, repoRoot)
+          .filter((h) => !direct.has(h.adr.key))
+          .map((h) => ({ id: h.adr.key, title: h.adr.title, status: h.adr.status, via: h.reasons[0].split(" ")[h.reasons[0].startsWith("mentions ") ? 1 : 0], why: h.reasons[0] }));
       } catch { /* decisions are optional */ }
-      if (json) { out({ ...r, decisions: adrs }); return 0; }
+      if (json) { out({ ...r, decisions: adrs, reachedDecisions: reachedAdrs }); return 0; }
       if (!r.files.length) { console.error(`None of these files are in the graph: ${r.unknown.join(", ")}`); return 1; }
       const lines = [`Impact of ${r.files.join(", ")}${r.unknown.length ? ` (not in graph: ${r.unknown.join(", ")})` : ""}`];
       lines.push(`  Functions defined: ${r.functions.length} (${r.functions.filter((f) => f.exported).length} exported)`);
@@ -110,7 +121,14 @@ export function main(argv, cwd = process.cwd()) {
       lines.push(`  Routes reached: ${r.routes.length}` + (r.routes.length ? `\n${list(r.routes, (x) => `${x.kind === "api" ? (x.methods.join(",") || "API") : "page"} ${x.path}  (${x.depth} hop${x.depth === 1 ? "" : "s"})`)}` : ""));
       lines.push(`  Database: ${r.db.length ? r.db.map((d) => `${d.kind === "rpc" ? "rpc " : ""}${d.schema ? d.schema + "." : ""}${d.name} [${d.ops.join("/")}]`).join(", ") : "none"}`);
       lines.push(`  Tests within 2 hops: ${r.tests.length}` + (r.tests.length ? `\n${list(r.tests, (t) => `${t.file}${t.depth > 1 ? " (indirect)" : ""}`)}` : "  ← consider adding tests"));
-      lines.push(`  Decisions: ${adrs.length ? adrs.map((a) => `${a.id} [${a.status}] ${a.title}`).join("; ") : "none name these files (try mi-decisions search)"}`);
+      if (adrs.length || reachedAdrs.length) {
+        lines.push(`  Decisions: ${adrs.length ? adrs.map((a) => `${a.id} [${a.status}] ${a.title}`).join("; ") : "none name these files"}`);
+        if (reachedAdrs.length) {
+          lines.push(`  Decisions on code it reaches: ${reachedAdrs.length}\n${list(reachedAdrs, (a) => `${a.id} [${a.status}] ${a.title}  (via ${a.via})`)}`);
+        }
+      } else {
+        lines.push("  Decisions: none name these files or the code they reach (try mi-decisions search)");
+      }
       lines.push(`  (static analysis: dynamic calls, string-built names and other repos are not seen)`);
       out(lines.join("\n"));
       return 0;

@@ -40,6 +40,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   blmg-crm: 100% precision/recall on 150 never-used random symbols.
 - Skill `impact`. `new-feature` and both reviewer agents use the graph when it's enabled;
   the session context mentions it only in repos that turn it on.
+- `mi-graph impact` also lists decisions on the code a change reaches (routes and calling files),
+  e.g. an `app/api/**` rule when a `lib/` file changes. JSON field `reachedDecisions`.
 - `mi-config` accepts a cache folder that ignores itself.
 - `docs/daily-workflow.md`: team guide for daily use, which repos fit, and per-repo changes.
 - Dev dependency `typescript@5.9.3` (tests only; the plugin borrows each repo's own copy).

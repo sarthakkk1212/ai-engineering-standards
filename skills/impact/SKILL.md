@@ -30,6 +30,9 @@ You get, per changed file set:
 - **Database**: tables and RPCs touched, with the exact verb (select/insert/update/delete).
 - **Tests within 2 hops**: run these. If there are none, add tests (TEST-G01).
 - **Decisions**: ADRs that govern these files. Follow them (`marketink:decision-check`).
+- **Decisions on code it reaches**: ADRs governing the routes and calling files the change flows
+  into (e.g. an `app/api/**` rule when you change a `lib/` file a route uses). Check the change
+  still keeps them; you may not need to edit those files.
 
 ## Targeted questions
 

@@ -25,7 +25,7 @@ $G status                # fresh or stale, without parsing
 | Function / class / method / top-level const | Top-level declarations and class methods |
 | Route | Next.js App Router `app/**/route.ts` (with exported HTTP methods) and `app/**/page.tsx`; route groups stripped |
 | Table / RPC | supabase-js `.from('t')` and `.rpc('fn')`, including `.schema('x')`; tables also from `create table` in `supabase/migrations` (archive/backup folders skipped) |
-| Decision | Linked at query time through `mi-decisions for-path` |
+| Decision | Linked at query time through `mi-decisions for-path`: ADRs on the changed files, and separately ADRs on the code the change reaches (route files and calling files, tests excluded) |
 
 | Edges | Meaning |
 |---|---|
