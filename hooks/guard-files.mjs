@@ -7,9 +7,8 @@
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { readInput, preToolDecision, safely } from "./lib/io.mjs";
+import { isSecretEnvFile } from "./lib/env-files.mjs";
 
-const ENV_FILE = /^\.env(\..+)?$/i;
-const ENV_TEMPLATE = /\.(example|sample|template|dist)$/i;
 const MIGRATION = /(^|\/)supabase\/migrations\/[^/]+\.sql$/i;
 
 function isTrackedByGit(file, cwd) {
@@ -26,7 +25,7 @@ export function decide(input) {
   const base = path.basename(abs);
   const posix = abs.split(path.sep).join("/");
 
-  if (ENV_FILE.test(base) && !ENV_TEMPLATE.test(base)) {
+  if (isSecretEnvFile(base)) {
     return {
       decision: "deny",
       reason:

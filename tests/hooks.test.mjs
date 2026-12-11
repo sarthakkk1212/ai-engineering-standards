@@ -109,10 +109,73 @@ test("guard-bash: blocks remote database changes, allows local ones", () => {
     "supabase db reset": null,
     "pnpm supabase:reset": null,
     "git status && pnpm test": null,
+    // A flag in another piece of the command doesn't excuse a remote push.
+    "supabase db push && echo --local": "deny",
+    "supabase db push; echo --dry-run": "deny",
+    "supabase db reset && supabase db push --linked": "deny",
+    "supabase db reset; supabase db push --local": null,
   };
   for (const [cmd, want] of Object.entries(cases)) {
     assert.equal(decision(runHook("guard-bash", bash(cmd))), want, cmd);
   }
+});
+
+test("guard-bash: also guards the PowerShell tool", () => {
+  const ps = (command) => ({ cwd: os.tmpdir(), tool_name: "PowerShell", tool_input: { command } });
+  assert.equal(decision(runHook("guard-bash", ps("npx supabase db push"))), "deny");
+  assert.equal(decision(runHook("guard-bash", ps('Add-Content .env "API_KEY=x"'))), "deny");
+  assert.equal(decision(runHook("guard-bash", ps("Get-ChildItem; git status"))), null);
+});
+
+test("guard-bash: denies shell commands that change a real .env file", () => {
+  const writes = [
+    'echo "API_KEY=x" >> .env',
+    "echo KEY=1 >.env.local",
+    "printf 'a' > apps/web/.env.production",
+    "cat secrets.txt | tee .env",
+    "sed -i 's/old/new/' .env",
+    "cp .env.example .env",
+    "mv .env .env.bak",
+    "rm -f .env",
+    'Set-Content -Path ".env" -Value "KEY=1"',
+    '"KEY=1" | Out-File -FilePath .env.local -Append',
+    "Remove-Item .env",
+    "Copy-Item .env.example .env",
+    "[IO.File]::WriteAllText('.env', 'KEY=1')",
+    "npm test && echo KEY=1 >> .env",
+  ];
+  for (const cmd of writes) {
+    const r = runHook("guard-bash", bash(cmd));
+    assert.equal(decision(r), "deny", cmd);
+    assert.match(r.out.hookSpecificOutput.permissionDecisionReason, /SEC-G02/, cmd);
+  }
+});
+
+test("guard-bash: allows reading .env and writing env templates or other files", () => {
+  const allowed = [
+    "cat .env",
+    "grep API_URL .env",
+    "Get-Content .env",
+    "cat .env > /dev/null",
+    "cp .env.example .env.sample",
+    "echo KEY= >> .env.example",
+    "sed -i 's/a/b/' .env.example",
+    "echo hi > notes.env.txt",
+    "node build.js 2>&1 | tee build.log",
+    "sed 's/a/b/' .env",
+  ];
+  for (const cmd of allowed) {
+    assert.equal(decision(runHook("guard-bash", bash(cmd))), null, cmd);
+  }
+});
+
+test("hooks.json: shell guard covers Bash and PowerShell; Stop hook outlives the longest allowed check", () => {
+  const hooks = JSON.parse(fs.readFileSync(path.join(ROOT, "hooks", "hooks.json"), "utf8")).hooks;
+  const shell = hooks.PreToolUse.find((h) => h.hooks.some((x) => x.args.some((a) => a.endsWith("guard-bash.mjs"))));
+  assert.deepEqual(shell.matcher.split("|").sort(), ["Bash", "PowerShell"]);
+  const schema = JSON.parse(fs.readFileSync(path.join(ROOT, "schemas", "repo-config.schema.json"), "utf8"));
+  const maxCheck = schema.properties.claude.properties.stop_check.properties.timeout_sec.maximum;
+  assert.ok(hooks.Stop[0].hooks[0].timeout > maxCheck, "Stop hook timeout must exceed stop_check.timeout_sec maximum");
 });
 
 // mark-dirty + stop-check --------------------------------------------------------
@@ -151,6 +214,23 @@ test("stop-check: failing check blocks with its output, then gives up after max_
   assert.match(third.out.systemMessage, /still fails after 2/);
 });
 
+test("stop-check: after giving up, later turns without edits are left alone; a new edit re-arms it", () => {
+  const cwd = makeRepo({ config: withStop(FAIL) });
+  const sid = session();
+  runHook("mark-dirty", { cwd, session_id: sid });
+  for (let i = 0; i < 3; i++) runHook("stop-check", { cwd, session_id: sid }); // block, block, give up
+
+  // Next turn: the developer only asks a question. No check, no block.
+  assert.equal(runHook("stop-check", { cwd, session_id: sid }).out, null);
+  assert.equal(runHook("stop-check", { cwd, session_id: sid }).out, null);
+
+  // Claude edits a file again: the check runs and blocks from attempt 1.
+  runHook("mark-dirty", { cwd, session_id: sid });
+  const again = runHook("stop-check", { cwd, session_id: sid });
+  assert.equal(again.out.decision, "block");
+  assert.match(again.out.reason, /attempt 1\/2/);
+});
+
 test("stop-check: passing check lets Claude stop and clears the dirty flag", () => {
   const cwd = makeRepo({ config: withStop(PASS) });
   const sid = session();
@@ -168,6 +248,8 @@ test("stop-check: a timeout never blocks", () => {
   const r = runHook("stop-check", { cwd, session_id: sid });
   assert.equal(r.out.decision, undefined);
   assert.match(r.out.systemMessage, /timed out/);
+  // A slow check isn't re-run on every later turn that changed nothing.
+  assert.equal(runHook("stop-check", { cwd, session_id: sid }).out, null);
 });
 
 test("hooks never crash on empty or junk input", () => {

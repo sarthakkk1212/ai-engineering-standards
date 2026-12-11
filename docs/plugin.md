@@ -18,14 +18,16 @@ agent costs about 600–940 tokens, only when it's used.
 | Agent | `marketink:architecture-reviewer` | Read-only review against accepted ADRs and ARCH/CONV rules |
 | Hook | SessionStart | Adds ~3 lines: platform version, profiles, ADR path, which skills to use. Warns on a version mismatch |
 | Hook | PreToolUse (files) | **Denies** edits to `.env*` (templates allowed). **Asks** before editing a committed migration |
-| Hook | PreToolUse (Bash) | **Denies** `supabase db push` (unless `--local`/`--dry-run`) and `db reset --linked/--db-url`. **Asks** before `migration repair` |
-| Hook | PostToolUse + Stop | Fix-until-clean: if `.ai/config.yaml` sets `claude.stop_check` and Claude changed files, runs the check and sends failures back to Claude, up to `max_attempts` times |
+| Hook | PreToolUse (Bash, PowerShell) | **Denies** `supabase db push` (unless `--local`/`--dry-run`) and `db reset --linked/--db-url`. **Asks** before `migration repair`. **Denies** shell commands that write, copy, move or delete a real `.env*` file (reading is allowed). Each piece of a compound command (`&&`, `;`, `\|`) is checked on its own |
+| Hook | PostToolUse + Stop | Fix-until-clean: if `.ai/config.yaml` sets `claude.stop_check` and Claude changed files, runs the check and sends failures back to Claude, up to `max_attempts` times. After that (or if the check times out) it stays quiet until Claude edits a file again |
 
 Hooks are guardrails, not enforcement. They don't apply to work done outside Claude Code. CI and
 branch protection remain the enforcement boundary.
 
-**Known limitation:** the Bash guard matches command text, so it also blocks a harmless command
-that merely contains `supabase db push` (e.g. inside `echo`). This errs on the safe side.
+**Known limitation:** the shell guard matches command text, so it also blocks a harmless command
+that merely contains `supabase db push` (e.g. inside `echo`). This errs on the safe side. It is not
+a shell parser either: a `.env` write hidden inside a script (`node -e "fs.writeFileSync('.env')"`)
+is not caught. CI and review remain the real boundary.
 
 ## Use it locally (development, no marketplace needed)
 

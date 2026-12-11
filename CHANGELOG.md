@@ -61,6 +61,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   `"./"`), so skills read `standards/` directly. The `plugin/` folder is gone; its README moved to
   `docs/plugin.md`.
 
+### Fixed
+- **Fix-until-clean no longer nags after giving up.** After `max_attempts` (or a timeout), the
+  Stop check used to re-run and block Claude twice on *every* later turn, even turns that only
+  answered a question. It now stays quiet until Claude edits a file again.
+- **Shell guard covers the PowerShell tool**, not only Bash, so `supabase db push` run from
+  PowerShell on Windows is blocked too.
+- **Shell commands can't change `.env` files** (SEC-G02): redirects, `tee`, `sed -i`, `cp`/`mv`/`rm`,
+  `Set-Content`/`Add-Content`/`Out-File`/`Remove-Item`/`Copy-Item` and `[IO.File]::Write*` are denied;
+  reading and templates (`.env.example`) are allowed. Previously only the edit tools were guarded.
+- Shell guard checks each piece of a compound command on its own, so
+  `supabase db push && echo --local` is no longer let through.
+- Stop hook time limit raised to 960 s, above the 900 s maximum `stop_check.timeout_sec`, so a
+  long check reports its timeout instead of being cut off silently.
+
 ## [0.1.0] — 2026-11-26
 
 ### Added

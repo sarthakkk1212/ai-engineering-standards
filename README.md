@@ -128,6 +128,7 @@ Run from the app repo root. Set `P` to your platform clone.
 ```powershell
 $P = "C:\dev\marketink-tools\ai-engineering-standards"
 mkdir .ai, docs\decisions -Force
+New-Item docs\decisions\.gitkeep -ItemType File -Force   # git doesn't track empty folders
 copy $P\templates\repo\.ai\config.yaml .ai\
 copy $P\templates\repo\.quality-gate.json .
 copy $P\templates\repo\CLAUDE.md .            # only if the repo has no CLAUDE.md yet
@@ -138,6 +139,7 @@ Get-Content $P\templates\repo\gitignore-additions.txt | Add-Content .gitignore
 ```bash
 P=~/dev/marketink-tools/ai-engineering-standards
 mkdir -p .ai docs/decisions
+touch docs/decisions/.gitkeep                 # git doesn't track empty folders
 cp $P/templates/repo/.ai/config.yaml .ai/
 cp $P/templates/repo/.quality-gate.json .
 [ -f CLAUDE.md ] || cp $P/templates/repo/CLAUDE.md .
@@ -177,12 +179,15 @@ rules come from the plugin and load only when needed. Aim for under ~150 lines.
 node $P/tools/mi-config/validate.mjs .        # expect: VALID
 node $P/tools/mi-graph/cli.mjs index          # TS/JS repos with the graph on; needs the repo's npm/pnpm install
 ```
-`mi-config` names the exact field to fix if anything is wrong. The graph builds once (seconds)
-and then refreshes only changed files.
+`mi-config` names the exact field to fix if anything is wrong. For local use, one warning is
+expected and fine: *"no .github/workflows/\*.yml calls the reusable quality-gate.yml workflow"*
+(that's the CI step, skipped for now). The graph builds once (seconds) and then refreshes only
+changed files.
 
 ### 2.6 Commit the platform files
 
-`.ai/config.yaml`, `.quality-gate.json`, `CLAUDE.md`, the `.gitignore` lines, and `docs/decisions/`.
+`.ai/config.yaml`, `.quality-gate.json`, `CLAUDE.md`, the `.gitignore` lines, and
+`docs/decisions/.gitkeep`.
 Never commit `.ai/graph-cache/` (it ignores itself).
 
 ---

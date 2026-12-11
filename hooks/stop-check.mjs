@@ -4,6 +4,10 @@
 // stop and hand the output back to Claude to fix, at most max_attempts times.
 // After that, let Claude stop and tell the developer. A timeout or a check
 // that can't start never blocks, so a slow or broken check can't trap a session.
+//
+// Once the check gives up (or can't run), the session is marked clean: later
+// turns that change nothing (questions, reading code) don't re-run the check or
+// block again. The next file edit marks it dirty and the check runs afresh.
 
 import { spawnSync } from "node:child_process";
 import { readInput, emit, readState, writeState, safely } from "./lib/io.mjs";
@@ -25,7 +29,7 @@ export function run(input) {
   const r = spawnSync(sc.command, { cwd: loaded.root, shell: true, encoding: "utf8", timeout: timeoutMs, maxBuffer: 20 * 1024 * 1024 });
 
   if (r.error || r.signal) {
-    writeState(input.session_id, { dirty: true, attempts: 0 });
+    writeState(input.session_id, { dirty: false, attempts: 0 });
     const why = r.error?.code === "ETIMEDOUT" || r.signal ? `timed out after ${timeoutMs / 1000}s` : `could not start (${r.error?.message})`;
     return { systemMessage: `marketink stop_check \`${sc.command}\` ${why}; skipped. Run it yourself before opening a PR.` };
   }
@@ -36,7 +40,7 @@ export function run(input) {
 
   const attempts = (state.attempts || 0) + 1;
   if (attempts > maxAttempts) {
-    writeState(input.session_id, { dirty: true, attempts: 0 });
+    writeState(input.session_id, { dirty: false, attempts: 0 });
     return {
       systemMessage: `marketink stop_check \`${sc.command}\` still fails after ${maxAttempts} fix attempt(s). Review the output before opening a PR.`,
     };
