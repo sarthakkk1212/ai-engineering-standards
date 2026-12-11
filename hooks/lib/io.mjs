@@ -8,7 +8,8 @@ import path from "node:path";
 
 export function readInput() {
   try {
-    const raw = fs.readFileSync(0, "utf8");
+    // Strip a UTF-8 BOM: Windows PowerShell 5.1 adds one when piping text.
+    const raw = fs.readFileSync(0, "utf8").replace(/^﻿/, "");
     return raw.trim() ? JSON.parse(raw) : {};
   } catch {
     return {};

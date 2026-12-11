@@ -51,6 +51,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - `mi-config` uses the zero-dependency config reader, so no `npm install` is needed to use any
   tool; `yaml` is now a dev dependency. A test fails if runtime code imports an npm package.
 - Config reader accepts an empty `{}` section.
+- Hooks ignore a UTF-8 BOM on their input (Windows PowerShell 5.1 adds one when piping).
+- README: add `docs/decisions/.gitkeep`; say the "no workflow" warning is expected locally.
 - `docs/daily-workflow.md`: team guide for daily use, which repos fit, and per-repo changes.
 - Dev dependency `typescript@5.9.3` (tests only; the plugin borrows each repo's own copy).
 
