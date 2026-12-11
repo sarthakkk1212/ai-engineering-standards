@@ -4,7 +4,8 @@
  * can't import the `yaml` package.
  *
  * It supports the YAML subset our config uses: block mappings (any consistent
- * indentation), block lists of scalars (`- x`), inline lists (`[a, b]`), empty `{}`,
+ * indentation), block lists of scalars (`- x`) or of mappings (`- rule: X` with
+ * more keys under it, as in standards.waivers), inline lists (`[a, b]`), empty `{}`,
  * quoted or plain scalars, true/false/null, numbers and `#` comments. Anything
  * else throws ConfigParseError. tests/config-reader.test.mjs checks that it
  * gives the same result as the real `yaml` package on our templates.
@@ -81,8 +82,17 @@ export function parseConfigYaml(text) {
       while (pos < lines.length && indentOf(lines[pos]) === indent && lines[pos].text.trimStart().startsWith("-")) {
         const l = lines[pos];
         const item = l.text.trimStart().slice(1);
+        if (/^\s*[A-Za-z_][\w-]*\s*:(\s|$)/.test(item)) {
+          // A mapping item: "- key: value" with its other keys aligned under "key".
+          // Blank out the dash so the item reads as a mapping at the key's column.
+          const keyCol = indent + 1 + (item.length - item.trimStart().length);
+          if (item.trimStart() === item) throw new ConfigParseError(`line ${l.no}: expected a space after "-"`);
+          l.text = " ".repeat(keyCol) + item.trimStart();
+          list.push(parseBlock(keyCol));
+          continue;
+        }
         if (/^\s*[^"'\s][^:]*:\s/.test(item) || /:$/.test(item.trim())) {
-          throw new ConfigParseError(`line ${l.no}: lists of mappings are not supported`);
+          throw new ConfigParseError(`line ${l.no}: unsupported list item "${item.trim()}"`);
         }
         list.push(value(item, l.no));
         pos++;

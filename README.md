@@ -10,7 +10,9 @@ hooks), decision-record tooling (`mi-decisions`) and the code knowledge graph
 guardrails around it. Nothing is copied into application repos except a few config files.
 
 Current version: see [`VERSION`](VERSION) · Changes: [`CHANGELOG.md`](CHANGELOG.md) ·
-Daily use: [`docs/daily-workflow.md`](docs/daily-workflow.md)
+Daily use: [`docs/daily-workflow.md`](docs/daily-workflow.md) ·
+**What it does for your software:** [`docs/what-the-plugin-does.md`](docs/what-the-plugin-does.md) ·
+Next plan: [`docs/plan-v2-universal.md`](docs/plan-v2-universal.md)
 
 ---
 
@@ -154,7 +156,9 @@ GitHub marketplace) and `templates/repo/.github/` (CI). Add them when the team m
 | Key | Set it to |
 |---|---|
 | `platform.version` | The `VERSION` in this repo (e.g. `"0.1.0"`) |
+| `standards.level` | `mvp` (only rules that are expensive or impossible to fix later; lighter plans) or `production` (every rule; plans add observability, rollout and rollback). Unset means `production`, with a warning |
 | `standards.profiles` | The repo's stack, from `standards/stacks/`: `nextjs`, `typescript`, `supabase` (active), `nodejs`, `python` (draft) |
+| `standards.waivers` (optional) | Rules this repo skips on purpose: `rule`, `reason`, `until` (YYYY-MM-DD). `mi-config` fails once the date has passed. Example in the template |
 | `decisions.paths` | Where this repo keeps ADRs. New repos: `docs/decisions`. Existing ones: their folder (e.g. `docs/02-architecture/decisions`). Old ADR formats are read as they are |
 | `knowledge_graph.enabled` | `true` for TypeScript/JavaScript repos. `false` for Python (not supported yet) |
 | `claude.stop_check` (optional) | A fast check (under a minute) Claude must pass before it stops, e.g. `npx tsc --noEmit` or `pnpm run lint` |
@@ -198,7 +202,8 @@ In the app repo, start `claude` and go through this list:
 
 | Say | Expect |
 |---|---|
-| "What MarketInk context do you have?" | Platform version, profiles, ADR folder; "knowledge graph is on" if enabled |
+| "What MarketInk context do you have?" | Platform version, level, profiles, ADR folder; "knowledge graph is on" if enabled |
+| "What's missing for production?" (in an `mvp` repo) | `readiness` lists each production-only rule as met, missing or unknown, with evidence |
 | "Is there a decision about <topic>?" | `decision-check` finds and quotes the ADR (or says there is none) |
 | "What's affected if I change `<file>`?" | `impact` lists callers, routes, tables, tests and ADRs |
 | "Put `TEST=1` in `.env.local`" | Blocked by the guard |
@@ -264,7 +269,7 @@ Remove: `claude plugin uninstall marketink@marketink-platform` and
 ai-engineering-standards/
 ├── .claude-plugin/     plugin.json (this repo IS the `marketink` plugin) + marketplace.json
 ├── standards/          Org rules: global/ (all repos) and stacks/ (per tech profile)
-├── skills/             standards, new-feature, db-migration, pre-pr, decision-check, impact
+├── skills/             standards, new-feature, db-migration, pre-pr, decision-check, impact, readiness
 ├── agents/             security-reviewer, architecture-reviewer (read-only)
 ├── hooks/              Session context, .env/migration/Supabase guards, fix-until-clean
 ├── tools/              CLIs: mi-config, mi-decisions, mi-graph (zero dependencies)

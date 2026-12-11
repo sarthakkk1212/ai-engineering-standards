@@ -76,10 +76,24 @@ test("standards: rule ids are unique, and every rule in an active file names its
       seen.set(id, rel);
       if (meta.status === "active") {
         assert.match(block, /_Enforced by:_ \S/, `${id} in ${rel} has no "_Enforced by:_" line`);
+        assert.match(block, /_Level:_ (mvp|production) · _Enforced by:_/, `${id} in ${rel} has no "_Level:_ mvp|production" tag`);
       }
     }
   }
   assert.ok(seen.size >= 60, `expected 60+ rules, found ${seen.size}`);
+});
+
+test("standards: the reader sees every rule, and both levels are in use", async () => {
+  const { ruleIndex } = await import("../hooks/lib/standards.mjs");
+  const index = ruleIndex(path.join(ROOT, "standards"));
+  const levels = [...index.values()].map((r) => r.level);
+  assert.ok(levels.includes("mvp") && levels.includes("production"));
+  assert.ok(levels.every((l) => l === "mvp" || l === "production"));
+  // The approved Phase A splits.
+  assert.equal(index.get("SEC-G14").level, "mvp", "per-user limits on money-spending endpoints");
+  assert.equal(index.get("SEC-G06").level, "production");
+  assert.equal(index.get("TEST-G01").level, "mvp");
+  assert.equal(index.get("TEST-G09").level, "production");
 });
 
 test("each stack standard declares the profile matching its file name", () => {

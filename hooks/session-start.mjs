@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readInput, emit, safely } from "./lib/io.mjs";
 import { loadRepoConfig, ConfigParseError } from "./lib/config.mjs";
+import { repoLevel, waiverStatus } from "./lib/standards.mjs";
 
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -40,11 +41,27 @@ export function buildContext(cwd) {
     ? config.decisions.paths.join(", ")
     : "not configured";
 
+  const level = repoLevel(config);
+  const levelNote = config?.standards?.level ? level : `${level} (not set)`;
+  const { active, expired } = waiverStatus(config);
+
   const lines = [
-    `MarketInk platform ${pinned} · profiles: ${profiles} · ADRs: ${adrs}.`,
+    `MarketInk platform ${pinned} · level: ${levelNote} · profiles: ${profiles} · ADRs: ${adrs}.`,
+    level === "mvp"
+      ? "Level mvp: apply only mvp rules (the standards skill hides the rest). Keep plans light: main-path tests, no rollout plan. For what production would add, use marketink:readiness."
+      : "Level production: every rule applies. Plans include failure-path tests, observability, rollout and rollback.",
     "Before design, implementation or review work, load the relevant standards with the marketink:standards skill (load only the areas the task needs), and check existing decisions with the marketink:decision-check skill before choosing an approach.",
-    "Workflow skills: marketink:new-feature, marketink:db-migration, marketink:pre-pr. Reviewers: marketink:security-reviewer, marketink:architecture-reviewer.",
+    "Workflow skills: marketink:new-feature, marketink:db-migration, marketink:pre-pr, marketink:readiness. Reviewers: marketink:security-reviewer, marketink:architecture-reviewer.",
   ];
+  if (active.size) {
+    lines.push(`Waived in this repo (don't apply or report): ${[...active.values()].map((w) => `${w.rule} until ${w.until}`).join(", ")}.`);
+  }
+  if (expired.length) {
+    lines.push(
+      `WARNING: expired waivers, so these rules apply again: ${expired.map((w) => `${w.rule} (ended ${w.until})`).join(", ")}. ` +
+        "Tell the developer: fix the rule or renew the waiver in .ai/config.yaml.",
+    );
+  }
   if (config?.knowledge_graph?.enabled === true) {
     lines.push("Knowledge graph is on: for multi-file changes or shared code, use the marketink:impact skill to see callers, routes, tables, tests and ADRs before editing.");
   }

@@ -14,6 +14,7 @@ const VALID_CONFIG = `platform:
   name: marketink-ai-engineering
   version: "0.1.0"
 standards:
+  level: mvp
   profiles: [nextjs, typescript, supabase]
 decisions:
   paths: [docs/02-architecture/decisions]
@@ -119,6 +120,56 @@ test("claude.stop_check is validated", () => {
   assert.ok(has(bad.errors, /command must be a non-empty string/));
   assert.ok(has(bad.errors, /max_attempts must be a whole number/));
   assert.ok(has(bad.errors, /unknown key "retries"/));
+});
+
+// standards.level and standards.waivers --------------------------------------------
+const withStandards = (block, today = "2027-01-15") =>
+  validateRepo(makeRepo({ ".ai/config.yaml": VALID_CONFIG.replace(/standards:\n(  .*\n)+/, `standards:\n${block}`) }), { today });
+
+test("standards.level: unset warns and means production; a bad value is an error", () => {
+  const unset = withStandards("  profiles: [nextjs]\n");
+  assert.deepEqual(unset.errors, []);
+  assert.ok(has(unset.warnings, /standards\.level is not set, so every rule applies \(production\)/));
+  assert.deepEqual(withStandards("  level: production\n  profiles: [nextjs]\n").warnings, []);
+  assert.ok(has(withStandards("  level: prod\n  profiles: [nextjs]\n").errors, /standards\.level must be mvp or production/));
+});
+
+test("standards.waivers: a valid waiver passes", () => {
+  const r = withStandards("  level: production\n  profiles: [nextjs]\n  waivers:\n    - rule: SEC-G06\n      reason: internal tool behind the VPN\n      until: 2027-06-30\n");
+  assert.deepEqual(r.errors, []);
+  assert.deepEqual(r.warnings, []);
+});
+
+test("standards.waivers: the waiver holds through its last day, then fails", () => {
+  const w = "  level: production\n  profiles: [nextjs]\n  waivers:\n    - rule: SEC-G06\n      reason: internal tool behind the VPN\n      until: 2027-01-15\n";
+  assert.deepEqual(withStandards(w, "2027-01-15").errors, []);
+  assert.ok(has(withStandards(w, "2027-01-16").errors, /SEC-G06\): waiver expired on 2027-01-15/));
+});
+
+test("standards.waivers: unknown rule, missing reason, bad date, duplicates and extra keys are errors", () => {
+  const r = withStandards(
+    "  level: production\n  profiles: [nextjs]\n  waivers:\n" +
+      "    - rule: SEC-G99\n      reason: does not exist anywhere\n      until: 2027-06-30\n" +
+      "    - rule: SEC-G06\n      reason: short\n      until: 2027-02-30\n" +
+      "    - rule: SEC-G06\n      reason: second waiver of the same rule\n      until: 2027-06-30\n      owner: me\n" +
+      "    - just-a-string\n",
+  );
+  assert.ok(has(r.errors, /unknown rule "SEC-G99"/));
+  assert.ok(has(r.errors, /reason must say why/));
+  assert.ok(has(r.errors, /until must be a date written YYYY-MM-DD \(got "2027-02-30"\)/));
+  assert.ok(has(r.errors, /rule waived twice/));
+  assert.ok(has(r.errors, /unknown key "owner"/));
+  assert.ok(has(r.errors, /waivers\[3\] must be a mapping/));
+  assert.ok(has(withStandards("  profiles: [nextjs]\n  waivers: SEC-G06\n").errors, /must be a list/));
+});
+
+test("standards.waivers: a waiver with no effect warns", () => {
+  const r = withStandards("  level: production\n  profiles: [nextjs]\n  waivers:\n    - rule: SUPA-12\n      reason: supabase is not used in this repo\n      until: 2027-06-30\n");
+  assert.deepEqual(r.errors, []);
+  assert.ok(has(r.warnings, /profile "supabase", which this repo doesn't use/));
+  const mvp = withStandards("  level: mvp\n  profiles: [nextjs]\n  waivers:\n    - rule: SEC-G06\n      reason: internal tool behind the VPN\n      until: 2027-06-30\n");
+  assert.deepEqual(mvp.errors, []);
+  assert.ok(has(mvp.warnings, /SEC-G06\): a production rule doesn't apply at level mvp/));
 });
 
 test("CLI exit codes: 0 valid, 1 invalid, 2 bad input", () => {

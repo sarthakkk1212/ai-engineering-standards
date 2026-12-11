@@ -7,10 +7,20 @@ platform:
   version: "0.1.0"            # exact version; upgrade through a reviewed PR
 
 standards:
+  # mvp: only rules that are expensive or impossible to fix later (security,
+  #      data loss, secrets, errors, input, migrations). Faster, lighter plans.
+  # production: every rule, plus observability, rollout and rollback in plans.
+  # To see what an mvp repo still needs for production, ask Claude for a readiness check.
+  level: production
   profiles:                   # files in standards/stacks/ (nextjs, typescript, supabase, nodejs, python)
     - nextjs
     - typescript
     - supabase
+  # Skip a rule on purpose, with a reason and an end date (mi-config fails after it):
+  # waivers:
+  #   - rule: SEC-G06
+  #     reason: internal tool, reachable only through the company VPN
+  #     until: 2027-06-30
 
 decisions:
   organization_scope: true

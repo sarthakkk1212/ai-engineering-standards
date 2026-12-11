@@ -17,6 +17,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 // Same zero-dependency reader the hooks use (tested for parity with the `yaml` package),
 // so a fresh clone runs mi-config without `npm install`.
 import { parseConfigYaml as parseYaml } from "../../hooks/lib/config.mjs";
+import { LEVELS, DEFAULT_LEVEL, ruleIndex, isIsoDate, today as todayIso } from "../../hooks/lib/standards.mjs";
 
 const PLATFORM_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CONFIG_REL = path.join(".ai", "config.yaml");
@@ -49,8 +50,9 @@ export function knownProfiles(platformRoot = PLATFORM_ROOT) {
 /**
  * Validate one repo. Returns { configPath, version, errors[], warnings[] }.
  * Throws InputError when the config is missing or not parseable.
+ * `today` (YYYY-MM-DD) decides which waivers have expired; tests pass it.
  */
-export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT } = {}) {
+export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT, today = todayIso() } = {}) {
   const repo = path.resolve(repoPath);
   if (!fs.existsSync(repo) || !fs.statSync(repo).isDirectory()) {
     throw new InputError(`repo path not found or not a directory: ${repo}`);
@@ -131,7 +133,7 @@ export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT } = {}) {
   // standards --------------------------------------------------------------
   const standards = section("standards", true);
   if (standards) {
-    checkKeys(standards, ["profiles"], "standards");
+    checkKeys(standards, ["level", "profiles", "waivers"], "standards");
     const profiles = optStringArray(standards, "profiles", "standards");
     if (standards.profiles === undefined) errors.push("standards.profiles is required (use [] for none)");
     const known = knownProfiles(platformRoot);
@@ -142,6 +144,13 @@ export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT } = {}) {
       if (!PROFILE_ID.test(p)) errors.push(`standards.profiles: "${p}" is not a valid profile id`);
       else if (!known.includes(p)) errors.push(`standards.profiles: unknown profile "${p}" (known: ${known.join(", ")})`);
     }
+
+    if (standards.level === undefined) {
+      warnings.push(`standards.level is not set, so every rule applies (${DEFAULT_LEVEL}). Set it to ${LEVELS.join(" or ")}`);
+    } else if (!LEVELS.includes(standards.level)) {
+      errors.push(`standards.level must be ${LEVELS.join(" or ")} (got ${JSON.stringify(standards.level)})`);
+    }
+    checkWaivers(standards, profiles, { platformRoot, today, errors, warnings });
   }
 
   // decisions --------------------------------------------------------------
@@ -240,6 +249,56 @@ export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT } = {}) {
   }
 
   return result;
+}
+
+/**
+ * standards.waivers: a list of { rule, reason, until }. A waiver skips one rule
+ * on purpose, with a written reason, until a date. Expired waivers are errors,
+ * so a skipped rule can't be forgotten.
+ */
+function checkWaivers(standards, profiles, { platformRoot, today, errors, warnings }) {
+  const waivers = standards.waivers;
+  if (waivers === undefined || waivers === null) return;
+  if (!Array.isArray(waivers)) {
+    errors.push("standards.waivers must be a list of { rule, reason, until }");
+    return;
+  }
+  const rules = ruleIndex(path.join(platformRoot, "standards"));
+  const level = LEVELS.includes(standards.level) ? standards.level : DEFAULT_LEVEL;
+  const seen = new Set();
+  waivers.forEach((w, i) => {
+    const where = `standards.waivers[${i}]`;
+    if (!isObj(w)) {
+      errors.push(`${where} must be a mapping with rule, reason and until`);
+      return;
+    }
+    for (const k of Object.keys(w)) {
+      if (!["rule", "reason", "until"].includes(k)) errors.push(`${where}: unknown key "${k}" (allowed: rule, reason, until)`);
+    }
+    const id = typeof w.rule === "string" ? w.rule : null;
+    const label = id ? `${where} (${id})` : where;
+    if (!id) errors.push(`${where}.rule must be a rule id such as SEC-G06`);
+    else if (!rules.has(id)) errors.push(`${label}: unknown rule "${id}"`);
+    else {
+      if (seen.has(id)) errors.push(`${label}: rule waived twice`);
+      seen.add(id);
+      const r = rules.get(id);
+      if (r.dir === "stacks" && !profiles.includes(r.file)) {
+        warnings.push(`${label}: rule belongs to profile "${r.file}", which this repo doesn't use; the waiver has no effect`);
+      }
+      if (r.level === "production" && level === "mvp") {
+        warnings.push(`${label}: a production rule doesn't apply at level mvp; the waiver has no effect until the repo moves to production`);
+      }
+    }
+    if (typeof w.reason !== "string" || w.reason.trim().length < 10) {
+      errors.push(`${label}.reason must say why, in at least a few words`);
+    }
+    if (typeof w.until !== "string" || !isIsoDate(w.until)) {
+      errors.push(`${label}.until must be a date written YYYY-MM-DD (got ${JSON.stringify(w.until)})`);
+    } else if (w.until < today) {
+      errors.push(`${label}: waiver expired on ${w.until}. Fix the rule, or renew the waiver with a new date and reason`);
+    }
+  });
 }
 
 function isGitignored(repo, relPath) {

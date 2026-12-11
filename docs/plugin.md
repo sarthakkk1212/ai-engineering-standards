@@ -10,13 +10,14 @@ agent costs about 600–940 tokens, only when it's used.
 
 | Component | Name | What it does |
 |---|---|---|
-| Skill | `marketink:standards` | Prints only the standards a task needs (`--area`, `--profile`, `--list`) |
+| Skill | `marketink:standards` | Prints only the standards a task needs (`--area`, `--profile`, `--list`), at the repo's `standards.level`, with waived rules marked |
+| Skill | `marketink:readiness` | In an `mvp` repo: what `production` still needs, each production-only rule met / missing / unknown with evidence, plus expiring waivers |
 | Skill | `marketink:new-feature` | Plan (ADRs, standards, impact, questions) → Implement → Check → Review |
 | Skill | `marketink:db-migration` | Supabase change checklist: new migration, RLS, grants, local reset, role tests |
 | Skill | `marketink:pre-pr` | Runs the Quality Gate (free checks first; asks before the AI review) and drafts the PR body |
 | Agent | `marketink:security-reviewer` | Read-only review against SEC and SUPA rules, with quoted evidence |
 | Agent | `marketink:architecture-reviewer` | Read-only review against accepted ADRs and ARCH/CONV rules |
-| Hook | SessionStart | Adds ~3 lines: platform version, profiles, ADR path, which skills to use. Warns on a version mismatch |
+| Hook | SessionStart | Adds ~4 lines: platform version, level, profiles, ADR path, which skills to use, active waivers. Warns on a version mismatch or an expired waiver |
 | Hook | PreToolUse (files) | **Denies** edits to `.env*` (templates allowed). **Asks** before editing a committed migration |
 | Hook | PreToolUse (Bash, PowerShell) | **Denies** `supabase db push` (unless `--local`/`--dry-run`) and `db reset --linked/--db-url`. **Asks** before `migration repair`. **Denies** shell commands that write, copy, move or delete a real `.env*` file (reading is allowed). Each piece of a compound command (`&&`, `;`, `\|`) is checked on its own |
 | Hook | PostToolUse + Stop | Fix-until-clean: if `.ai/config.yaml` sets `claude.stop_check` and Claude changed files, runs the check and sends failures back to Claude, up to `max_attempts` times. After that (or if the check times out) it stays quiet until Claude edits a file again |

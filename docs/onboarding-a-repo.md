@@ -7,7 +7,8 @@ It skips CI and GitHub. This page also covers the later steps for when the team 
 Until `mi-onboard` exists (Phase 6), do this by hand. It takes about 30 minutes.
 
 1. **Copy templates** from [`templates/repo/`](../templates/repo/) into the repo:
-   - `.ai/config.yaml`: set `standards.profiles` and `decisions.paths` (the repo's ADR folder).
+   - `.ai/config.yaml`: set `standards.level` (`mvp` or `production`), `standards.profiles` and
+     `decisions.paths` (the repo's ADR folder).
    - `.quality-gate.json`: put the ADR folder in `review.context_files`
      (e.g. `"docs/02-architecture/decisions/*.md"`), and add checks the repo's CI
      already runs (e.g. `eslint`, `tsc`) to `disabled_checks`.
@@ -35,6 +36,7 @@ Until `mi-onboard` exists (Phase 6), do this by hand. It takes about 30 minutes.
 
 | Setting | Value |
 |---|---|
+| `standards.level` | `production` (live product) |
 | `standards.profiles` | `nextjs`, `typescript`, `supabase` |
 | `decisions.paths` | `docs/02-architecture/decisions` |
 | `review.context_files` | `["CLAUDE.md", "AGENT_RULES.md", "docs/02-architecture/decisions/*.md"]` |

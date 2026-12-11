@@ -6,6 +6,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Added
+- **v2 Phase A: levels and waivers.**
+  - `.ai/config.yaml` → `standards.level: mvp | production`. Every rule now has a
+    `_Level:_` tag: 52 mvp, 19 production. At `mvp`, `show-standards` hides production rules
+    (a Next.js + Supabase repo loads 46 of 64 rules, about 29% less text). Unset means
+    `production`, so existing repos behave as before; `mi-config` warns.
+  - `standards.waivers`: skip one rule with `rule`, `reason` and `until` (YYYY-MM-DD).
+    `mi-config` checks the rule exists, the reason is written, the date is real, and fails once
+    it has passed; it warns when a waiver has no effect. Waived rules are printed marked, so
+    reviewers don't report them; expired ones are flagged in the session context.
+  - Skill `readiness`: in an `mvp` repo, lists each production-only rule as met, missing or
+    unknown with evidence, plus waivers to revisit. `show-standards --production-only` and
+    `--level` support it.
+  - `new-feature` adapts to the level (mvp: main-path tests, no rollout plan; production: failure
+    paths, observability, rollout, rollback). Both reviewers report only rules that apply at the
+    repo's level and skip waived ones. SessionStart names the level and waivers.
+  - New rules from splits: **SEC-G14** (mvp) per-user limits on endpoints that spend money,
+    split from SEC-G06 (now production: rate-limit every endpoint); **TEST-G09** (production)
+    failure-path tests, split from TEST-G01 (now mvp: main-path tests).
+  - Config reader supports lists of mappings (`- rule: …` with keys under it), still checked for
+    identical output with the `yaml` package. Shared standards reader `hooks/lib/standards.mjs`.
+  - Template config sets `level: production` and shows a commented waiver.
 - Phase 1 standards (69 rules), each naming its enforcement: global `security`, `testing`,
   `architecture`, `conventions`; stacks `supabase`, `nextjs`, `typescript` (now `active`).
   `nodejs` and `python` remain `draft`.

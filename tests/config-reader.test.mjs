@@ -19,6 +19,10 @@ const SAMPLES = {
   windowsNewlines: "platform:\r\n  version: \"0.1.0\"\r\n",
   doubleQuotedEscapes: 'claude:\n  stop_check:\n    command: "node -e \\"process.exit(1)\\" \\\\ done"\n',
   singleQuotedEscapes: "claude:\n  stop_check:\n    command: 'echo ''hi'''\n",
+  waivers:
+    "standards:\n  level: mvp\n  profiles: [nextjs]\n  waivers:\n    - rule: SEC-G06\n      reason: internal tool behind VPN   # why\n      until: 2027-06-30\n    - rule: \"TEST-G02\"\n      until: '2027-01-01'\n      reason: coverage gate after launch\nquality_gate: {}\n",
+  waiversSameIndent: "standards:\n  waivers:\n  - rule: SEC-G06\n    reason: x y z\n    until: 2027-06-30\n  - rule: ARCH-G05\n    reason: \"a: b c\"\n    until: 2027-07-01\n",
+  waiverWithNested: "standards:\n  waivers:\n    - rule: SEC-G06\n      tags:\n        - a\n        - b\n      meta:\n        by: someone\n    - plain\n",
 };
 
 for (const [name, text] of Object.entries(SAMPLES)) {
@@ -36,7 +40,8 @@ test("blmg-crm pilot config (if present) parses identically", (t) => {
 
 test("unsupported YAML is refused, not misread", () => {
   assert.throws(() => parseConfigYaml("a: &anchor 1\n"), ConfigParseError);
-  assert.throws(() => parseConfigYaml("list:\n  - name: x\n"), ConfigParseError);
+  assert.throws(() => parseConfigYaml("list:\n  - name: x\n   other: y\n"), ConfigParseError); // misaligned key
+  assert.throws(() => parseConfigYaml("list:\n  -name: x\n"), ConfigParseError);
   assert.throws(() => parseConfigYaml("a: 1\na: 2\n"), ConfigParseError);
   assert.throws(() => parseConfigYaml("a:\n    b: 1\n  c: 2\n"), ConfigParseError);
 });

@@ -55,6 +55,24 @@ test("session-start: short context with version, profiles and ADR path", () => {
   assert.ok(ctx.length < 1000, `context should stay small, was ${ctx.length} chars`);
 });
 
+test("session-start: names the level, waivers and expired waivers", () => {
+  const unset = runHook("session-start", { cwd: makeRepo() }).out.hookSpecificOutput.additionalContext;
+  assert.match(unset, /level: production \(not set\)/);
+  assert.match(unset, /Level production: every rule applies/);
+
+  const config =
+    `platform:\n  version: "${VERSION}"\nstandards:\n  level: mvp\n  profiles: [nextjs]\n  waivers:\n` +
+    "    - rule: SEC-G06\n      reason: internal tool behind the VPN\n      until: 2999-12-31\n" +
+    "    - rule: TEST-G02\n      reason: an old waiver that ran out\n      until: 2001-01-01\n";
+  const ctx = runHook("session-start", { cwd: makeRepo({ config }) }).out.hookSpecificOutput.additionalContext;
+  assert.match(ctx, /level: mvp ·/);
+  assert.match(ctx, /Level mvp: apply only mvp rules/);
+  assert.match(ctx, /marketink:readiness/);
+  assert.match(ctx, /Waived in this repo \(don't apply or report\): SEC-G06 until 2999-12-31/);
+  assert.match(ctx, /WARNING: expired waivers, so these rules apply again: TEST-G02 \(ended 2001-01-01\)/);
+  assert.ok(ctx.length < 1000, `context should stay small, was ${ctx.length} chars`);
+});
+
 test("session-start: warns when the repo pin differs from the plugin", () => {
   const r = runHook("session-start", { cwd: makeRepo({ config: 'platform:\n  version: "9.9.9"\n' }) });
   assert.match(r.out.hookSpecificOutput.additionalContext, /WARNING: this repo pins platform 9\.9\.9/);

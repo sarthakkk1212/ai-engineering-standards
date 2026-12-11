@@ -10,7 +10,7 @@ CI enforces the rules regardless of what Claude does:
 
 | Layer | Built from | Gives Claude |
 |---|---|---|
-| Engineering standards | `standards/` (69 rules), loaded by the `standards` skill | "How do we do X here?" without reading long docs |
+| Engineering standards | `standards/` (71 rules: 52 mvp, 19 production), loaded by the `standards` skill at the repo's level | "How do we do X here?" without reading long docs |
 | Decision registry | `mi-decisions`, `decision-check` skill | "Did we already decide this, and why?" |
 | Knowledge graph | `mi-graph`, `impact` skill | "What breaks if I change this?" |
 | Claude Code integration | The `marketink` plugin: skills, reviewer agents, hooks | All of the above, used only when the task needs it |
@@ -85,7 +85,7 @@ About five small config files, and **no platform code**:
 
 | File | Set per repo |
 |---|---|
-| `.ai/config.yaml` | Platform version, stack profiles, ADR folder, graph on/off, optional `claude.stop_check` |
+| `.ai/config.yaml` | Platform version, level (`mvp`/`production`), stack profiles, waivers, ADR folder, graph on/off, optional `claude.stop_check` |
 | `.quality-gate.json` | Checks CI already runs (turn them off), AI-review context files, repo-specific rules, `fail_on` level |
 | `.github/workflows/quality-gate.yml` | Usually unchanged (~20 lines) |
 | `.claude/settings.json` | Usually unchanged; pins the plugin version |
@@ -124,7 +124,7 @@ Then `node $P/tools/mi-config/validate.mjs .` (expect VALID), `git init`, and co
 
 | Say | Check |
 |---|---|
-| "What MarketInk context do you have?" | Version, profiles, graph on |
+| "What MarketInk context do you have?" | Version, level, profiles, graph on |
 | "Record a decision: API routes validate input and return 400 with `{ error }` on bad input." | `docs/decisions/ADR-0001-….md` appears |
 | "New feature: a todo list. `lib/todos.ts` with an in-memory store, `GET` and `POST` on `/api/todos`, a page at `/todos`, and vitest tests for `lib/todos.ts`." | Plan first; plan cites ADR-0001; logic in `lib/`; `tsc` stop check passes |
 | "What's affected if I change `lib/todos.ts`?" | Route, page, tests, and ADR-0001 under "Decisions on code it reaches" |

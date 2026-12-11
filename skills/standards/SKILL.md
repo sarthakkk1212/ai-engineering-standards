@@ -6,7 +6,15 @@ description: Load the MarketInk engineering standards (security, testing, archit
 # MarketInk standards
 
 The standards are rules phrased as "always / never". Each has an id (e.g. `SEC-G04`,
-`SUPA-11`) and names what enforces it. Cite the id when you apply or flag a rule.
+`SUPA-11`), a level and what enforces it. Cite the id when you apply or flag a rule.
+
+**Levels.** The repo's `.ai/config.yaml` → `standards.level` decides which rules apply:
+- `mvp`: only rules that are expensive or impossible to fix later. The script hides
+  production-only rules, so don't hold the code to them or report them.
+- `production`: every rule. This is the default when the level is unset.
+
+**Waivers.** A waived rule is printed with "Waived in this repo until …". Don't apply or report
+it. If the session context lists an expired waiver, the rule applies again: tell the developer.
 
 ## Load only what the task needs
 
@@ -16,8 +24,12 @@ Run from the repository root:
 node "${CLAUDE_PLUGIN_ROOT}/skills/standards/scripts/show-standards.mjs" --list
 node "${CLAUDE_PLUGIN_ROOT}/skills/standards/scripts/show-standards.mjs" --area security,conventions
 node "${CLAUDE_PLUGIN_ROOT}/skills/standards/scripts/show-standards.mjs" --profile supabase
-node "${CLAUDE_PLUGIN_ROOT}/skills/standards/scripts/show-standards.mjs"   # everything for this repo
+node "${CLAUDE_PLUGIN_ROOT}/skills/standards/scripts/show-standards.mjs"   # everything for this repo, at its level
 ```
+
+The first line of the output names the level and how many rules apply. `--level production`
+shows the full set in an mvp repo; `--production-only` shows only what production adds (the
+`marketink:readiness` skill uses it).
 
 Pick by task:
 

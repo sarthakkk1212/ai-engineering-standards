@@ -14,7 +14,9 @@ only for read-only commands (`git diff`, `git log`, `git show`, `node … show-s
 2. **Load the rules:**
    `node "${CLAUDE_PLUGIN_ROOT}/skills/standards/scripts/show-standards.mjs" --area security --profile supabase`
    Also read the repo's `CLAUDE.md` and any agent-rules file it names. Their repo-specific
-   security rules apply too.
+   security rules apply too. The script prints only the rules for the repo's level (first line
+   of its output). **Report only rules it printed**, and skip rules marked "Waived in this repo".
+   If a missing production rule looks serious at `mvp`, mention it once under Questions.
 3. **Find what the change reaches** (if `.ai/config.yaml` has `knowledge_graph.enabled: true`):
    `node "${CLAUDE_PLUGIN_ROOT}/tools/mi-graph/cli.mjs" impact <changed files>` lists the routes
    that expose it and the tables it touches. Use `... tables <name>` to see every writer of a
@@ -29,7 +31,8 @@ only for read-only commands (`git diff`, `git log`, `git show`, `node … show-s
      (SUPA-11)?
    - In migrations: RLS, policies, grants, `SECURITY DEFINER` (SUPA-05..08), and no writes to
      another app's tables (SUPA-15).
-   - Rate limits on new endpoints, especially ones that spend money (SEC-G06).
+   - Per-user limits on endpoints that spend money or quota (SEC-G14), and rate limits on new
+     endpoints (SEC-G06, production).
 
 ## Report format
 

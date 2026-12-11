@@ -10,10 +10,10 @@ import { parse as parseYaml } from "yaml";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHOW = path.join(ROOT, "skills", "standards", "scripts", "show-standards.mjs");
 
-function repoWith(profiles) {
+function repoWith(profiles, extra = "") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mi-skill-"));
   fs.mkdirSync(path.join(dir, ".ai"));
-  fs.writeFileSync(path.join(dir, ".ai", "config.yaml"), `standards:\n  profiles: [${profiles.join(", ")}]\n`);
+  fs.writeFileSync(path.join(dir, ".ai", "config.yaml"), `standards:\n  profiles: [${profiles.join(", ")}]\n${extra}`);
   return dir;
 }
 const show = (cwd, ...args) => spawnSync(process.execPath, [SHOW, ...args], { cwd, encoding: "utf8" });
@@ -31,6 +31,47 @@ test("show-standards: --area and --profile narrow the output", () => {
   assert.match(out, /TEST-G01/);
   assert.match(out, /SUPA-01/);
   assert.doesNotMatch(out, /SEC-G01|NEXT-01/);
+});
+
+test("show-standards: level mvp hides production rules; unset level shows them all", () => {
+  const mvp = show(repoWith(["nextjs", "supabase"], "  level: mvp\n")).stdout;
+  assert.match(mvp, /^Level: mvp \(\.ai\/config\.yaml\) · \d+ of \d+ rules apply; production-only rules are hidden\./);
+  assert.match(mvp, /SEC-G04/);
+  assert.match(mvp, /SEC-G14/);
+  assert.match(mvp, /TEST-G01/);
+  // Hidden rules' own entries are gone (other rules may still mention their ids).
+  assert.doesNotMatch(mvp, /\*\*(SEC-G06|TEST-G09|ARCH-G03|NEXT-02|SUPA-12)\*\*/);
+
+  const unset = show(repoWith(["nextjs", "supabase"])).stdout;
+  assert.match(unset, /^Level: production \(default: standards\.level not set\)/);
+  assert.match(unset, /SEC-G06[\s\S]*TEST-G09[\s\S]*NEXT-02/);
+
+  const count = (out) => Number(/· (\d+) of/.exec(out)[1]);
+  assert.ok(count(mvp) < count(unset), "mvp loads fewer rules");
+  assert.ok(mvp.length < unset.length, "mvp costs fewer tokens");
+});
+
+test("show-standards: --level overrides, --production-only lists what production adds", () => {
+  const cwd = repoWith(["nextjs"], "  level: mvp\n");
+  assert.match(show(cwd, "--level", "production").stdout, /^Level: production \(--level\)[\s\S]*SEC-G06/);
+  const adds = show(cwd, "--production-only").stdout;
+  assert.match(adds, /^Production-only rules: \d+/);
+  assert.match(adds, /SEC-G06[\s\S]*NEXT-07/);
+  assert.doesNotMatch(adds, /SEC-G04|NEXT-01/);
+  assert.match(show(cwd, "--level", "prod").stdout, /Unknown level "prod"/);
+});
+
+test("show-standards: waived rules are marked, expired waivers are called out", () => {
+  const cwd = repoWith(
+    ["nextjs"],
+    "  level: production\n  waivers:\n    - rule: SEC-G06\n      reason: internal tool behind the VPN\n      until: 2999-12-31\n" +
+      "    - rule: SEC-G10\n      reason: an old waiver that ran out\n      until: 2001-01-01\n",
+  );
+  const out = show(cwd, "--area", "security").stdout;
+  assert.match(out, /Waived here: SEC-G06 until 2999-12-31/);
+  assert.match(out, /Expired waivers \(these rules apply again\): SEC-G10 \(ended 2001-01-01\)/);
+  assert.match(out, /\*\*SEC-G06\*\*[\s\S]*?Waived in this repo until 2999-12-31:\*\* internal tool behind the VPN/);
+  assert.doesNotMatch(out, /\*\*SEC-G10\*\*[^\n]*\n[^\n]*\n\s+\*\*Waived/);
 });
 
 test("show-standards: --list, draft profiles and unknown names", () => {

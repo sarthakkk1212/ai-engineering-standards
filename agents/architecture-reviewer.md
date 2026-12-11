@@ -13,6 +13,8 @@ only for read-only commands (`git diff`, `git log`, `git show`, `grep`, `node â€
    `origin/master` or `origin/dev`), plus `git diff` for uncommitted work. List the modules touched.
 2. **Load the rules:**
    `node "${CLAUDE_PLUGIN_ROOT}/skills/standards/scripts/show-standards.mjs" --area architecture,conventions`
+   It prints only the rules for the repo's level (first line of its output). **Report only rules
+   it printed**, and skip rules marked "Waived in this repo". Accepted ADRs apply at every level.
 3. **Find the governing decisions:**
    ```bash
    node "${CLAUDE_PLUGIN_ROOT}/tools/mi-decisions/cli.mjs" for-path <changed files>
