@@ -158,6 +158,7 @@ GitHub marketplace) and `templates/repo/.github/` (CI). Add them when the team m
 | `platform.version` | The `VERSION` in this repo (e.g. `"0.1.0"`) |
 | `standards.level` | `mvp` (only rules that are expensive or impossible to fix later; lighter plans) or `production` (every rule; plans add observability, rollout and rollback). Unset means `production`, with a warning |
 | `standards.profiles` | The repo's stack, from `standards/stacks/`: `nextjs`, `typescript`, `supabase` (active), `nodejs`, `python` (draft) |
+| `standards.overlays` | `[marketink]` for MarketInk repos: adds which Quality Gate / CI check enforces each rule, the shared-Supabase-project rules and team conventions. Leave it out for a neutral setup |
 | `standards.waivers` (optional) | Rules this repo skips on purpose: `rule`, `reason`, `until` (YYYY-MM-DD). `mi-config` fails once the date has passed. Example in the template |
 | `decisions.paths` | Where this repo keeps ADRs. New repos: `docs/decisions`. Existing ones: their folder (e.g. `docs/02-architecture/decisions`). Old ADR formats are read as they are |
 | `knowledge_graph.enabled` | `true` for TypeScript/JavaScript repos. `false` for Python (not supported yet) |
@@ -268,7 +269,8 @@ Remove: `claude plugin uninstall marketink@marketink-platform` and
 ```text
 ai-engineering-standards/
 ├── .claude-plugin/     plugin.json (this repo IS the `marketink` plugin) + marketplace.json
-├── standards/          Org rules: global/ (all repos) and stacks/ (per tech profile)
+├── standards/          Neutral core rules, each with a published source: global/ and stacks/ (per tech profile)
+├── overlays/           Organisation additions on top of the core: marketink/ (Quality Gate, blmg-crm, conventions)
 ├── skills/             standards, new-feature, db-migration, pre-pr, decision-check, impact, readiness
 ├── agents/             security-reviewer, architecture-reviewer (read-only)
 ├── hooks/              Session context, .env/migration/Supabase guards, fix-until-clean

@@ -26,8 +26,9 @@ audits the production rules the repo is already held to.
 
 For each production-only rule, look for evidence, in this order:
 
-1. **The tool named in `_Enforced by:_`**: a CI script, ESLint rule or config file. Check that it
-   exists and is wired into CI (`.github/workflows/`, `package.json` scripts).
+1. **The check named in `_Verify:_`** (and in any overlay note under the rule, e.g.
+   `_MarketInk:_ …`): a CI script, ESLint rule or config file. Check that it exists and is wired
+   into CI (`.github/workflows/`, `package.json` scripts).
 2. **The code**: Grep and Glob for the pattern (a route wrapper, a central error handler, a
    logger with request ids, a health endpoint, a bundle budget file…). If the knowledge graph is
    on, `mi-graph` can show whether every route goes through a wrapper.

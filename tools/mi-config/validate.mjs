@@ -17,7 +17,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 // Same zero-dependency reader the hooks use (tested for parity with the `yaml` package),
 // so a fresh clone runs mi-config without `npm install`.
 import { parseConfigYaml as parseYaml } from "../../hooks/lib/config.mjs";
-import { LEVELS, DEFAULT_LEVEL, ruleIndex, isIsoDate, today as todayIso } from "../../hooks/lib/standards.mjs";
+import { LEVELS, DEFAULT_LEVEL, ruleIndex, isIsoDate, knownOverlays, today as todayIso } from "../../hooks/lib/standards.mjs";
 
 const PLATFORM_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const CONFIG_REL = path.join(".ai", "config.yaml");
@@ -133,7 +133,7 @@ export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT, today = t
   // standards --------------------------------------------------------------
   const standards = section("standards", true);
   if (standards) {
-    checkKeys(standards, ["level", "profiles", "waivers"], "standards");
+    checkKeys(standards, ["level", "profiles", "overlays", "waivers"], "standards");
     const profiles = optStringArray(standards, "profiles", "standards");
     if (standards.profiles === undefined) errors.push("standards.profiles is required (use [] for none)");
     const known = knownProfiles(platformRoot);
@@ -150,7 +150,21 @@ export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT, today = t
     } else if (!LEVELS.includes(standards.level)) {
       errors.push(`standards.level must be ${LEVELS.join(" or ")} (got ${JSON.stringify(standards.level)})`);
     }
-    checkWaivers(standards, profiles, { platformRoot, today, errors, warnings });
+
+    const overlays = optStringArray(standards, "overlays", "standards");
+    const knownOv = knownOverlays(path.join(platformRoot, "overlays"));
+    const seenOv = new Set();
+    for (const o of overlays) {
+      if (seenOv.has(o)) errors.push(`standards.overlays lists "${o}" twice`);
+      seenOv.add(o);
+      if (!knownOv.includes(o)) errors.push(`standards.overlays: unknown overlay "${o}" (known: ${knownOv.join(", ") || "none"})`);
+    }
+    if (config.quality_gate?.provider === "marketink-quality-gate" && knownOv.includes("marketink") && !overlays.includes("marketink")) {
+      warnings.push(
+        'standards.overlays: this repo uses the MarketInk Quality Gate but not the "marketink" overlay, so Claude won\'t see which Quality Gate checks enforce each rule. Add overlays: [marketink]',
+      );
+    }
+    checkWaivers(standards, profiles, { platformRoot, today, errors, warnings, overlays });
   }
 
   // decisions --------------------------------------------------------------
@@ -256,7 +270,7 @@ export function validateRepo(repoPath, { platformRoot = PLATFORM_ROOT, today = t
  * on purpose, with a written reason, until a date. Expired waivers are errors,
  * so a skipped rule can't be forgotten.
  */
-function checkWaivers(standards, profiles, { platformRoot, today, errors, warnings }) {
+function checkWaivers(standards, profiles, { platformRoot, today, errors, warnings, overlays = [] }) {
   const waivers = standards.waivers;
   if (waivers === undefined || waivers === null) return;
   if (!Array.isArray(waivers)) {
@@ -283,6 +297,9 @@ function checkWaivers(standards, profiles, { platformRoot, today, errors, warnin
       if (seen.has(id)) errors.push(`${label}: rule waived twice`);
       seen.add(id);
       const r = rules.get(id);
+      if (r.overlay && !overlays.includes(r.overlay)) {
+        warnings.push(`${label}: rule belongs to overlay "${r.overlay}", which this repo doesn't use; the waiver has no effect`);
+      }
       if (r.dir === "stacks" && !profiles.includes(r.file)) {
         warnings.push(`${label}: rule belongs to profile "${r.file}", which this repo doesn't use; the waiver has no effect`);
       }

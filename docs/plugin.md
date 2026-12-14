@@ -10,7 +10,7 @@ agent costs about 600–940 tokens, only when it's used.
 
 | Component | Name | What it does |
 |---|---|---|
-| Skill | `marketink:standards` | Prints only the standards a task needs (`--area`, `--profile`, `--list`), at the repo's `standards.level`, with waived rules marked |
+| Skill | `marketink:standards` | Prints only the standards a task needs (`--area`, `--profile`, `--list`), at the repo's `standards.level`, with waived rules marked and the repo's overlays (`standards.overlays`) applied. `--full` adds each rule's source |
 | Skill | `marketink:readiness` | In an `mvp` repo: what `production` still needs, each production-only rule met / missing / unknown with evidence, plus expiring waivers |
 | Skill | `marketink:new-feature` | Plan (ADRs, standards, impact, questions) → Implement → Check → Review |
 | Skill | `marketink:db-migration` | Supabase change checklist: new migration, RLS, grants, local reset, role tests |

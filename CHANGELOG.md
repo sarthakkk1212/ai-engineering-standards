@@ -5,6 +5,31 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Changed
+- **v2 Phase B: neutral core, `marketink` overlay, rule format v2.**
+  - **Rule format v2 (compact):** every rule now has a `_Why:_` line and a meta line
+    `_Level:_ · _Applies to:_ · _Source:_ · _Verify:_`. Each core rule cites a published source
+    (OWASP Top 10:2025, ASVS 5.0, OWASP API Security Top 10 2023, OWASP Top 10 for LLM 2025,
+    CWE, NIST SSDF, Twelve-Factor, Google SRE and engineering practices, official docs). Sources
+    are cited by document and category; Phase C checks each rule against them. `_Verify:_` names
+    tools any team can use, replacing `_Enforced by:_`.
+  - **Neutral core:** `standards/` no longer names MarketInk, blmg-crm, the Quality Gate or its
+    CI scripts (a test enforces this). Rule ids are unchanged.
+  - **New `overlays/marketink/`**, turned on with `standards.overlays: [marketink]`. It holds
+    MarketInk's enforcement notes, printed under each core rule as `_MarketInk:_ …` (Quality Gate
+    checks, blmg-crm CI scripts, the AI-draft policy), and its own rules: SUPA-15, SUPA-16
+    (shared Supabase project), NEXT-04 (React Hook Form), NEXT-08 (Tailwind `dark:`), TS-07
+    (shared formatter). SUPA-14 stays in the core, reworded as a general data-loss rule.
+  - With the overlay, a MarketInk repo sees the same 71 rules and all their enforcement
+    references as before. Without it, a repo sees 66 neutral rules.
+  - `show-standards` prints rule, Why, Level, Verify and overlay notes by default; `--full`
+    adds Applies-to and Source. Output is about 45% longer than before (a Next.js + TS +
+    Supabase repo at production: 16.7k → 24.4k characters).
+  - `mi-config` validates `standards.overlays` and warns when a repo uses the MarketInk Quality
+    Gate without the `marketink` overlay, or waives an overlay rule without the overlay. The
+    template config turns the overlay on. **Upgrading a MarketInk repo: add
+    `overlays: [marketink]` under `standards:`.**
+
 ### Added
 - **v2 Phase A: levels and waivers.**
   - `.ai/config.yaml` → `standards.level: mvp | production`. Every rule now has a

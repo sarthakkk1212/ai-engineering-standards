@@ -74,6 +74,41 @@ test("show-standards: waived rules are marked, expired waivers are called out", 
   assert.doesNotMatch(out, /\*\*SEC-G10\*\*[^\n]*\n[^\n]*\n\s+\*\*Waived/);
 });
 
+test("show-standards: a repo without overlays sees no organisation content", () => {
+  const out = show(repoWith(["nextjs", "typescript", "supabase"], "  level: production\n")).stdout;
+  assert.doesNotMatch(out, /marketink|blmg|QG:|Quality Gate/i);
+  assert.doesNotMatch(out, /\*\*(SUPA-15|SUPA-16|NEXT-04|NEXT-08|TS-07)\*\*/, "overlay rules hidden");
+});
+
+test("show-standards: Source and Applies-to are printed only with --full; Why, Level and Verify always", () => {
+  const cwd = repoWith(["nextjs"], "  level: production\n");
+  const brief = show(cwd, "--area", "security").stdout;
+  assert.match(brief, /\*\*SEC-G04\*\*[\s\S]*?_Why:_ [^\n]+\n  _Level:_ mvp · _Verify:_ access tests per role/);
+  assert.doesNotMatch(brief, /_Source:_|_Applies to:_/);
+  const full = show(cwd, "--area", "security", "--full").stdout;
+  assert.match(full, /_Level:_ mvp · _Applies to:_ request handlers · _Source:_ OWASP Top 10:2025 A01 and A07[^\n]* · _Verify:_/);
+});
+
+test("show-standards: overlays: [marketink] adds enforcement notes under core rules and the overlay's own rules", () => {
+  const cwd = repoWith(["nextjs", "typescript", "supabase"], "  level: production\n  overlays: [marketink]\n");
+  const out = show(cwd).stdout;
+  assert.match(out, /^Level: production[^\n]*\nOverlays: marketink\./);
+  assert.match(out, /\*\*SEC-G04\*\*[\s\S]*?_Verify:_[^\n]*\n  _MarketInk:_ `QG:SEC-02` · blmg-crm `CI:check:api-routes`/);
+  assert.match(out, /_MarketInk:_ MarketInk policy: AI output that reaches customers is stored as a draft/);
+  for (const id of ["SUPA-15", "SUPA-16", "NEXT-04", "NEXT-08", "TS-07"]) assert.match(out, new RegExp(`\\*\\*${id}\\*\\*`), id);
+  assert.doesNotMatch(out, /Notes on core rules|^- [A-Z]+-[A-Z]?\d+ → /m, "note lists are not printed raw");
+
+  // At mvp the overlay's production rules are hidden too, its mvp rules stay.
+  const mvp = show(repoWith(["nextjs", "supabase"], "  level: mvp\n  overlays: [marketink]\n")).stdout;
+  assert.match(mvp, /\*\*SUPA-15\*\*/);
+  assert.doesNotMatch(mvp, /\*\*NEXT-04\*\*/);
+
+  // Stack overlays apply only with their profile.
+  const noSupa = show(repoWith(["nextjs"], "  level: production\n  overlays: [marketink]\n")).stdout;
+  assert.doesNotMatch(noSupa, /\*\*SUPA-15\*\*/);
+  assert.match(show(repoWith(["nextjs"], "  overlays: [acme]\n")).stdout, /Unknown: overlay "acme"/);
+});
+
 test("show-standards: --list, draft profiles and unknown names", () => {
   const cwd = repoWith(["python"]);
   assert.match(show(cwd, "--list").stdout, /python \(draft\)/);

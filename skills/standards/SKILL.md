@@ -6,7 +6,7 @@ description: Load the MarketInk engineering standards (security, testing, archit
 # MarketInk standards
 
 The standards are rules phrased as "always / never". Each has an id (e.g. `SEC-G04`,
-`SUPA-11`), a level and what enforces it. Cite the id when you apply or flag a rule.
+`SUPA-11`), a reason, a level and how to verify it. Cite the id when you apply or flag a rule.
 
 **Levels.** The repo's `.ai/config.yaml` → `standards.level` decides which rules apply:
 - `mvp`: only rules that are expensive or impossible to fix later. The script hides
@@ -29,7 +29,12 @@ node "${CLAUDE_PLUGIN_ROOT}/skills/standards/scripts/show-standards.mjs"   # eve
 
 The first line of the output names the level and how many rules apply. `--level production`
 shows the full set in an mvp repo; `--production-only` shows only what production adds (the
-`marketink:readiness` skill uses it).
+`marketink:readiness` skill uses it). `--full` also prints each rule's Applies-to and Source
+(the published standard it comes from); use it when the developer asks where a rule comes from.
+
+Each rule shows what to do, a `_Why:_` line, its level and how to `_Verify:_` it. If the repo
+lists an overlay (`standards.overlays`, e.g. `marketink`), its notes appear under core rules as
+`_MarketInk:_ …` (the repo's own check for that rule) and its extra rules follow the core ones.
 
 Pick by task:
 

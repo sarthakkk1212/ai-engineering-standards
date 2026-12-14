@@ -66,6 +66,7 @@ test("session-start: names the level, waivers and expired waivers", () => {
     "    - rule: TEST-G02\n      reason: an old waiver that ran out\n      until: 2001-01-01\n";
   const ctx = runHook("session-start", { cwd: makeRepo({ config }) }).out.hookSpecificOutput.additionalContext;
   assert.match(ctx, /level: mvp ·/);
+  assert.doesNotMatch(ctx, /overlays:/, "no overlays listed when none are set");
   assert.match(ctx, /Level mvp: apply only mvp rules/);
   assert.match(ctx, /marketink:readiness/);
   assert.match(ctx, /Waived in this repo \(don't apply or report\): SEC-G06 until 2999-12-31/);

@@ -30,7 +30,7 @@ only for read-only commands (`git diff`, `git log`, `git show`, `node … show-s
    - Do service-role clients bypass RLS without justification (SUPA-10)? Is `{ error }` checked
      (SUPA-11)?
    - In migrations: RLS, policies, grants, `SECURITY DEFINER` (SUPA-05..08), and no writes to
-     another app's tables (SUPA-15).
+     another app's tables (SUPA-15, when the repo uses the marketink overlay).
    - Per-user limits on endpoints that spend money or quota (SEC-G14), and rate limits on new
      endpoints (SEC-G06, production).
 

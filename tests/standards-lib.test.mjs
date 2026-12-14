@@ -9,6 +9,7 @@ import {
   repoLevel,
   waiverStatus,
   isIsoDate,
+  collectNotes,
 } from "../hooks/lib/standards.mjs";
 
 const FIXTURE = `---
@@ -100,6 +101,31 @@ test("waivers: active ones are marked in the output, expired ones are separated"
   const text = renderFile(file, { level: "mvp", waivers: active }).text;
   assert.match(text, /AAA-01[\s\S]*Waived in this repo until 2027-03-01:\*\* not needed yet/);
   assert.doesNotMatch(text, /AAA-03[\s\S]*Waived/);
+});
+
+test("parse: v2 fields are read from the why and meta lines", () => {
+  const f = parseStandardFile(
+    "- **BBB-01** Do the thing.  \n  _Why:_ it breaks otherwise.  \n" +
+      "  _Level:_ production · _Applies to:_ handlers, jobs · _Source:_ OWASP Top 10:2025 A01, CWE-862 · _Verify:_ tests per role · review\n",
+  );
+  assert.deepEqual(f.parts[0].fields, {
+    why: "it breaks otherwise.",
+    level: "production",
+    appliesTo: "handlers, jobs",
+    source: "OWASP Top 10:2025 A01, CWE-862",
+    verify: "tests per role · review",
+  });
+});
+
+test("overlay notes: printed under their rule; note sections themselves are not printed", () => {
+  const overlay = parseStandardFile("---\noverlay: acme\n---\n# Acme\n\n## Notes on core rules\n\n- AAA-01 → `ci:check-a`\n- AAA-04 → stricter policy\n");
+  assert.deepEqual(overlay.parts.filter((p) => p.kind === "note").map((n) => n.id), ["AAA-01", "AAA-04"]);
+  const notes = collectNotes([{ ...overlay, label: "Acme" }]);
+  const mvp = renderFile(file, { level: "mvp", notes }).text;
+  assert.match(mvp, /AAA-01[^\n]*\n[^\n]*\n  _Acme:_ `ci:check-a`/);
+  assert.doesNotMatch(mvp, /stricter policy/, "notes for hidden rules are hidden too");
+  assert.match(renderFile(file, { level: "production", notes }).text, /AAA-04[\s\S]*_Acme:_ stricter policy/);
+  assert.equal(renderFile({ ...overlay }, {}).text.includes("→"), false);
 });
 
 test("isIsoDate accepts only real calendar dates", () => {

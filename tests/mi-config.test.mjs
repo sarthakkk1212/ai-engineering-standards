@@ -16,6 +16,7 @@ const VALID_CONFIG = `platform:
 standards:
   level: mvp
   profiles: [nextjs, typescript, supabase]
+  overlays: [marketink]
 decisions:
   paths: [docs/02-architecture/decisions]
 knowledge_graph:
@@ -123,8 +124,11 @@ test("claude.stop_check is validated", () => {
 });
 
 // standards.level and standards.waivers --------------------------------------------
-const withStandards = (block, today = "2027-01-15") =>
-  validateRepo(makeRepo({ ".ai/config.yaml": VALID_CONFIG.replace(/standards:\n(  .*\n)+/, `standards:\n${block}`) }), { today });
+// Replaces the standards block; adds overlays: [marketink] unless the block sets overlays itself.
+const withStandards = (block, today = "2027-01-15") => {
+  const b = /^  overlays:/m.test(block) ? block : `${block}  overlays: [marketink]\n`;
+  return validateRepo(makeRepo({ ".ai/config.yaml": VALID_CONFIG.replace(/standards:\n(  .*\n)+/, `standards:\n${b}`) }), { today });
+};
 
 test("standards.level: unset warns and means production; a bad value is an error", () => {
   const unset = withStandards("  profiles: [nextjs]\n");
@@ -170,6 +174,23 @@ test("standards.waivers: a waiver with no effect warns", () => {
   const mvp = withStandards("  level: mvp\n  profiles: [nextjs]\n  waivers:\n    - rule: SEC-G06\n      reason: internal tool behind the VPN\n      until: 2027-06-30\n");
   assert.deepEqual(mvp.errors, []);
   assert.ok(has(mvp.warnings, /SEC-G06\): a production rule doesn't apply at level mvp/));
+});
+
+test("standards.overlays: known overlays pass; unknown or duplicate fail; MarketInk Quality Gate without the overlay warns", () => {
+  assert.deepEqual(withStandards("  level: mvp\n  profiles: [nextjs]\n  overlays: [marketink]\n").warnings, []);
+  assert.ok(has(withStandards("  level: mvp\n  profiles: [nextjs]\n  overlays: [acme]\n").errors, /unknown overlay "acme"/));
+  assert.ok(has(withStandards("  level: mvp\n  profiles: [nextjs]\n  overlays: [marketink, marketink]\n").errors, /lists "marketink" twice/));
+  const none = withStandards("  level: mvp\n  profiles: [nextjs]\n  overlays: []\n");
+  assert.deepEqual(none.errors, []);
+  assert.ok(has(none.warnings, /uses the MarketInk Quality Gate but not the "marketink" overlay/));
+});
+
+test("standards.waivers: waiving an overlay rule without the overlay has no effect", () => {
+  const r = withStandards(
+    "  level: mvp\n  profiles: [supabase]\n  overlays: []\n  waivers:\n    - rule: SUPA-15\n      reason: this repo owns its whole project\n      until: 2027-06-30\n",
+  );
+  assert.deepEqual(r.errors, []);
+  assert.ok(has(r.warnings, /SUPA-15\): rule belongs to overlay "marketink"/));
 });
 
 test("CLI exit codes: 0 valid, 1 invalid, 2 bad input", () => {

@@ -45,8 +45,12 @@ export function buildContext(cwd) {
   const levelNote = config?.standards?.level ? level : `${level} (not set)`;
   const { active, expired } = waiverStatus(config);
 
+  const overlays = Array.isArray(config?.standards?.overlays) && config.standards.overlays.length
+    ? ` · overlays: ${config.standards.overlays.join(", ")}`
+    : "";
+
   const lines = [
-    `MarketInk platform ${pinned} · level: ${levelNote} · profiles: ${profiles} · ADRs: ${adrs}.`,
+    `MarketInk platform ${pinned} · level: ${levelNote} · profiles: ${profiles}${overlays} · ADRs: ${adrs}.`,
     level === "mvp"
       ? "Level mvp: apply only mvp rules (the standards skill hides the rest). Keep plans light: main-path tests, no rollout plan. For what production would add, use marketink:readiness."
       : "Level production: every rule applies. Plans include failure-path tests, observability, rollout and rollback.",

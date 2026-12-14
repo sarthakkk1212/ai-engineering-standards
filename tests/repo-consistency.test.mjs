@@ -59,28 +59,70 @@ test("schema's profile and version rules match the validator's", () => {
   );
 });
 
-test("standards: rule ids are unique, and every rule in an active file names its enforcement", () => {
-  const files = ["global", "stacks"].flatMap((d) =>
-    fs.readdirSync(path.join(ROOT, "standards", d)).filter((f) => f.endsWith(".md")).map((f) => `standards/${d}/${f}`),
-  );
+// Rule format v2 (compact): rule text, a _Why:_ line, then one meta line
+// "_Level:_ … · _Applies to:_ … · _Source:_ … · _Verify:_ …".
+const mdFiles = (base) =>
+  ["global", "stacks"].flatMap((d) => {
+    const dir = path.join(ROOT, base, d);
+    return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => `${base}/${d}/${f}`) : [];
+  });
+const OVERLAY_DIRS = fs.readdirSync(path.join(ROOT, "overlays"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+const CORE_FILES = mdFiles("standards");
+const OVERLAY_FILES = OVERLAY_DIRS.flatMap((o) => mdFiles(`overlays/${o}`));
+
+function rulesIn(rel) {
+  const text = read(rel);
+  const meta = parseYaml(text.match(/^---\r?\n([\s\S]*?)\r?\n---/)[1]);
+  // Each rule block starts with "- **ID**". Ids look like SEC-G01 (global) or SUPA-01 (stack).
+  const blocks = text.split(/\r?\n(?=- \*\*[A-Z]+-[A-Z]?\d+\*\*)/).slice(1).map((b) => b.split(/\r?\n(?!\s)/)[0]);
+  return { meta, rules: blocks.map((block) => ({ id: block.match(/^- \*\*([A-Z]+-[A-Z]?\d+)\*\*/)[1], block })) };
+}
+
+test("standards: rule ids are unique across the core and every overlay", () => {
   const seen = new Map();
-  for (const rel of files) {
-    const text = read(rel);
-    const meta = parseYaml(text.match(/^---\r?\n([\s\S]*?)\r?\n---/)[1]);
-    // Split into rule blocks: each starts with "- **ID**".
-    // Ids look like SEC-G01 (global) or SUPA-01 (stack).
-    const blocks = text.split(/\r?\n(?=- \*\*[A-Z]+-[A-Z]?\d+\*\*)/).slice(1);
-    for (const block of blocks) {
-      const id = block.match(/^- \*\*([A-Z]+-[A-Z]?\d+)\*\*/)[1];
+  for (const rel of [...CORE_FILES, ...OVERLAY_FILES]) {
+    for (const { id } of rulesIn(rel).rules) {
       assert.ok(!seen.has(id), `${id} in ${rel} duplicates ${seen.get(id)}`);
       seen.set(id, rel);
-      if (meta.status === "active") {
-        assert.match(block, /_Enforced by:_ \S/, `${id} in ${rel} has no "_Enforced by:_" line`);
-        assert.match(block, /_Level:_ (mvp|production) · _Enforced by:_/, `${id} in ${rel} has no "_Level:_ mvp|production" tag`);
-      }
     }
   }
   assert.ok(seen.size >= 60, `expected 60+ rules, found ${seen.size}`);
+});
+
+test("standards: every active rule has the v2 fields: why, level, applies to, source, verify", () => {
+  for (const rel of [...CORE_FILES, ...OVERLAY_FILES]) {
+    const { meta, rules } = rulesIn(rel);
+    if (meta.status !== "active") continue;
+    for (const { id, block } of rules) {
+      assert.match(block, /\n\s+_Why:_ \S/, `${id} in ${rel}: no "_Why:_" line`);
+      assert.match(
+        block,
+        /\n\s+_Level:_ (mvp|production) · _Applies to:_ \S.* · _Source:_ \S.* · _Verify:_ \S/,
+        `${id} in ${rel}: meta line must be "_Level:_ mvp|production · _Applies to:_ … · _Source:_ … · _Verify:_ …"`,
+      );
+    }
+  }
+});
+
+test("standards: the core names no organisation; org specifics live in overlays", () => {
+  const ORG = /marketink|blmg|quality gate|`QG:|\bCI:/i;
+  for (const rel of [...CORE_FILES, "standards/README.md"]) {
+    const hit = read(rel).split(/\r?\n/).findIndex((l) => ORG.test(l));
+    assert.equal(hit, -1, `${rel}:${hit + 1} names an organisation or its tooling: "${read(rel).split(/\r?\n/)[hit]}"`);
+  }
+});
+
+test("overlays: each file extends an existing core file, and every note points at a rule in it", () => {
+  for (const rel of OVERLAY_FILES) {
+    const core = rel.replace(/^overlays\/[^/]+\//, "standards/");
+    assert.ok(fs.existsSync(path.join(ROOT, core)), `${rel} has no matching ${core}`);
+    const coreIds = new Set(rulesIn(core).rules.map((r) => r.id));
+    for (const m of read(rel).matchAll(/^- ([A-Z]+-[A-Z]?\d+) → /gm)) {
+      assert.ok(coreIds.has(m[1]), `${rel}: note for ${m[1]}, which is not a rule in ${core}`);
+    }
+    const meta = parseYaml(read(rel).match(/^---\r?\n([\s\S]*?)\r?\n---/)[1]);
+    assert.equal(meta.overlay, rel.split("/")[1], `${rel} frontmatter overlay`);
+  }
 });
 
 test("standards: the reader sees every rule, and both levels are in use", async () => {

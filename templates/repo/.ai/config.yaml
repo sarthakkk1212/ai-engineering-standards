@@ -16,6 +16,8 @@ standards:
     - nextjs
     - typescript
     - supabase
+  overlays:                   # MarketInk's Quality Gate checks, shared-Supabase rules and team conventions
+    - marketink
   # Skip a rule on purpose, with a reason and an end date (mi-config fails after it):
   # waivers:
   #   - rule: SEC-G06

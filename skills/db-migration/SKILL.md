@@ -21,7 +21,7 @@ repo-specific and **override** the general steps below.
    `pnpm supabase:new-migration <slug>`, not `supabase migration new`). Never edit a committed
    migration (SUPA-02). The plugin asks before you do.
 2. **Write the SQL**:
-   - New tables go in the repo's own schema, never in another app's tables (SUPA-15).
+   - New tables go in the repo's own schema, never in another app's tables (SUPA-15, marketink overlay).
    - Enable RLS and add policies scoped to the owner or tenant. INSERT/UPDATE policies have
      `WITH CHECK`. No `USING (true)` on sensitive data (SUPA-06, SUPA-07).
    - Give explicit GRANTs, never write grants to `anon`/`public` (SUPA-05).

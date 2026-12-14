@@ -35,6 +35,12 @@
           "items": { "type": "string", "pattern": "^[a-z0-9-]+$" },
           "uniqueItems": true
         },
+        "overlays": {
+          "type": "array",
+          "description": "Organisation overlays from overlays/<name>/ (e.g. marketink): extra rules and enforcement notes on top of the neutral core.",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "uniqueItems": true
+        },
         "waivers": {
           "type": "array",
           "description": "Rules this repo skips on purpose. Each needs a reason and an end date; mi-config fails once the date has passed.",
